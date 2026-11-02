@@ -1,0 +1,631 @@
+[
+ {
+  "key": "maya_chen",
+  "name": "Maya Chen",
+  "display": "Maya C",
+  "aliases": [
+   "Maya"
+  ],
+  "layer": "core",
+  "rel": "close friend from college, lives in Seattle",
+  "phone": "+1-206-555-0131",
+  "email": "maya.chen.sea@webmail.example"
+ },
+ {
+  "key": "maya_patel",
+  "name": "Maya Patel",
+  "display": "Maya Patel",
+  "aliases": [
+   "Maya"
+  ],
+  "layer": "work",
+  "rel": "coworker on the payments team",
+  "phone": "+1-415-555-0177",
+  "email": "maya.patel@lumen.example",
+  "slack": "mpatel"
+ },
+ {
+  "key": "ben",
+  "name": "Ben Okafor",
+  "display": "Ben Okafor",
+  "aliases": [
+   "Ben"
+  ],
+  "layer": "work",
+  "rel": "teammate, shares the on-call rotation",
+  "phone": "+1-510-555-0188",
+  "email": "ben.okafor@lumen.example",
+  "slack": "bokafor"
+ },
+ {
+  "key": "dev",
+  "name": "Dev Raman",
+  "display": "Dev Raman",
+  "aliases": [
+   "Dev"
+  ],
+  "layer": "work",
+  "rel": "tech lead on payments",
+  "email": "dev.raman@lumen.example",
+  "slack": "draman"
+ },
+ {
+  "key": "lin",
+  "name": "Lin Zhao",
+  "display": "Lin Zhao",
+  "aliases": [
+   "Lin"
+  ],
+  "layer": "work",
+  "rel": "product manager for payments",
+  "email": "lin.zhao@lumen.example",
+  "slack": "lzhao"
+ },
+ {
+  "key": "hana",
+  "name": "Hana Suzuki",
+  "display": "Hana Suzuki",
+  "aliases": [
+   "Hana"
+  ],
+  "layer": "work",
+  "rel": "Alex's manager",
+  "email": "hana.suzuki@lumen.example",
+  "slack": "hsuzuki"
+ },
+ {
+  "key": "priya_nair",
+  "name": "Priya Nair",
+  "display": "Priya",
+  "aliases": [
+   "Priya"
+  ],
+  "layer": "close",
+  "rel": "friend from climbing gym",
+  "phone": "+1-510-555-0145",
+  "email": "priya.nair@webmail.example"
+ },
+ {
+  "key": "priya_shah",
+  "name": "Priya Shah",
+  "display": "Priya Shah (Talent)",
+  "aliases": [
+   "Priya"
+  ],
+  "layer": "periphery",
+  "rel": "tech recruiter at Corvid Labs",
+  "email": "priya.shah@corvidlabs.example"
+ },
+ {
+  "key": "sam_lee",
+  "name": "Sam Lee",
+  "display": "Sam (3B)",
+  "aliases": [
+   "Sam"
+  ],
+  "layer": "acquaintance",
+  "rel": "neighbor in apt 3B",
+  "phone": "+1-510-555-0163"
+ },
+ {
+  "key": "sam_ortiz",
+  "name": "Sam Ortiz",
+  "display": "Sam Ortiz",
+  "aliases": [
+   "Sam"
+  ],
+  "layer": "close",
+  "rel": "college roommate, lives in Denver",
+  "phone": "+1-720-555-0119",
+  "email": "sam.ortiz@webmail.example"
+ },
+ {
+  "key": "jordan",
+  "name": "Jordan Kim",
+  "display": "Jordan",
+  "aliases": [
+   "Jordan",
+   "Jo"
+  ],
+  "layer": "core",
+  "rel": "close friend in Oakland, cat person",
+  "phone": "+1-510-555-0150",
+  "email": "jordan.kim@webmail.example"
+ },
+ {
+  "key": "mom",
+  "name": "Elena Rivera",
+  "display": "Mom",
+  "aliases": [
+   "Mom"
+  ],
+  "layer": "core",
+  "rel": "Alex's mother, lives in Sacramento",
+  "phone": "+1-916-555-0102",
+  "email": "elena.rivera@webmail.example"
+ },
+ {
+  "key": "luz",
+  "name": "Luz Rivera",
+  "display": "Luz",
+  "aliases": [
+   "Luz"
+  ],
+  "layer": "core",
+  "rel": "Alex's younger sister",
+  "phone": "+1-916-555-0124"
+ },
+ {
+  "key": "kai",
+  "name": "Kai Nakamura",
+  "display": "Kai ❤️",
+  "aliases": [
+   "Kai"
+  ],
+  "layer": "core",
+  "rel": "Alex's partner, lives with Alex in Oakland",
+  "phone": "+1-510-555-0107"
+ },
+ {
+  "key": "marcus",
+  "name": "Marcus Bell",
+  "display": "Marcus Bell",
+  "aliases": [
+   "Marcus"
+  ],
+  "layer": "close",
+  "rel": "college friend, part of the extended college crowd, often in LA for work",
+  "phone": "+1-323-555-0178",
+  "email": "marcus.bell.ca@webmail.example"
+ },
+ {
+  "key": "landlord",
+  "name": "Greg Walsh",
+  "display": "Greg Walsh (Maple Leasing)",
+  "layer": "service",
+  "rel": "leasing agent for the new apartment on Grand Ave",
+  "phone": "+1-510-555-0199",
+  "email": "greg@mapleleasing.example"
+ },
+ {
+  "key": "bg_tomas_novak",
+  "name": "Tomas Novak",
+  "display": "Tomas Novak",
+  "aliases": [
+   "Tomas"
+  ],
+  "layer": "close",
+  "rel": "friend",
+  "phone": "+1-510-555-0916",
+  "email": "tomas16@webmail.example"
+ },
+ {
+  "key": "bg_tomas_morales",
+  "name": "Tomas Morales",
+  "display": "Tomas",
+  "aliases": [
+   "Tomas"
+  ],
+  "layer": "close",
+  "rel": "friend",
+  "phone": "+1-510-555-0443",
+  "email": "tomas60@webmail.example"
+ },
+ {
+  "key": "bg_hugo_lund",
+  "name": "Hugo Lund",
+  "display": "Hugo Lund",
+  "aliases": [
+   "Hugo"
+  ],
+  "layer": "close",
+  "rel": "friend",
+  "phone": "+1-510-555-0434"
+ },
+ {
+  "key": "bg_mina_abara",
+  "name": "Mina Abara",
+  "display": "Mina",
+  "aliases": [
+   "Mina"
+  ],
+  "layer": "close",
+  "rel": "friend",
+  "phone": "+1-510-555-0626"
+ },
+ {
+  "key": "bg_ivan_haddad",
+  "name": "Ivan Haddad",
+  "display": "Ivan Haddad",
+  "aliases": [
+   "Ivan"
+  ],
+  "layer": "close",
+  "rel": "friend",
+  "phone": "+1-510-555-0407",
+  "email": "ivan81@webmail.example"
+ },
+ {
+  "key": "bg_pablo_costa",
+  "name": "Pablo Costa",
+  "display": "Pablo Costa",
+  "aliases": [
+   "Pablo"
+  ],
+  "layer": "close",
+  "rel": "friend",
+  "phone": "+1-510-555-0581",
+  "email": "pablo66@webmail.example"
+ },
+ {
+  "key": "bg_arjun_rossi",
+  "name": "Arjun Rossi",
+  "display": "Arjun Rossi",
+  "aliases": [
+   "Arjun"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0968"
+ },
+ {
+  "key": "bg_simone_petrov",
+  "name": "Simone Petrov",
+  "display": "Simone Petrov",
+  "aliases": [
+   "Simone"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0715"
+ },
+ {
+  "key": "bg_ivan_mensah",
+  "name": "Ivan Mensah",
+  "display": "Ivan Mensah",
+  "aliases": [
+   "Ivan"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0517"
+ },
+ {
+  "key": "bg_hector_holm",
+  "name": "Hector Holm",
+  "display": "Hector",
+  "aliases": [
+   "Hector"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0498"
+ },
+ {
+  "key": "bg_omar_novak",
+  "name": "Omar Novak",
+  "display": "Omar",
+  "aliases": [
+   "Omar"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0379"
+ },
+ {
+  "key": "bg_noor_novak",
+  "name": "Noor Novak",
+  "display": "Noor Novak",
+  "aliases": [
+   "Noor"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0554",
+  "email": "noor88@webmail.example"
+ },
+ {
+  "key": "bg_kofi_haddad",
+  "name": "Kofi Haddad",
+  "display": "Kofi Haddad",
+  "aliases": [
+   "Kofi"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0915"
+ },
+ {
+  "key": "bg_pablo_haddad",
+  "name": "Pablo Haddad",
+  "display": "Pablo Haddad",
+  "aliases": [
+   "Pablo"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0406"
+ },
+ {
+  "key": "bg_grace_petrov",
+  "name": "Grace Petrov",
+  "display": "Grace",
+  "aliases": [
+   "Grace"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0710"
+ },
+ {
+  "key": "bg_marco_novak",
+  "name": "Marco Novak",
+  "display": "Marco",
+  "aliases": [
+   "Marco"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0976"
+ },
+ {
+  "key": "bg_nina_holm",
+  "name": "Nina Holm",
+  "display": "Nina",
+  "aliases": [
+   "Nina"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0766",
+  "email": "nina19@webmail.example"
+ },
+ {
+  "key": "bg_arjun_brooks",
+  "name": "Arjun Brooks",
+  "display": "Arjun Brooks",
+  "aliases": [
+   "Arjun"
+  ],
+  "layer": "acquaintance",
+  "rel": "acquaintance",
+  "phone": "+1-510-555-0412"
+ },
+ {
+  "key": "bg_ruth_kaur",
+  "name": "Ruth Kaur",
+  "display": "Ruth Kaur",
+  "aliases": [
+   "Ruth"
+  ],
+  "layer": "work",
+  "rel": "coworker on the payments team",
+  "email": "ruth.kaur@lumen.example",
+  "slack": "rkaur",
+  "team": "payments"
+ },
+ {
+  "key": "bg_hector_iyer",
+  "name": "Hector Iyer",
+  "display": "Hector Iyer",
+  "aliases": [
+   "Hector"
+  ],
+  "layer": "work",
+  "rel": "coworker on the payments team",
+  "email": "hector.iyer@lumen.example",
+  "slack": "hiyer",
+  "team": "payments"
+ },
+ {
+  "key": "bg_marco_park",
+  "name": "Marco Park",
+  "display": "Marco Park",
+  "aliases": [
+   "Marco"
+  ],
+  "layer": "work",
+  "rel": "coworker on the platform team",
+  "email": "marco.park@lumen.example",
+  "slack": "mpark",
+  "team": "platform"
+ },
+ {
+  "key": "bg_omar_becker",
+  "name": "Omar Becker",
+  "display": "Omar",
+  "aliases": [
+   "Omar"
+  ],
+  "layer": "work",
+  "rel": "coworker on the data team",
+  "email": "omar.becker@lumen.example",
+  "slack": "obecker",
+  "team": "data"
+ },
+ {
+  "key": "bg_rosa_kaur",
+  "name": "Rosa Kaur",
+  "display": "Rosa Kaur",
+  "aliases": [
+   "Rosa"
+  ],
+  "layer": "work",
+  "rel": "coworker on the mobile team",
+  "email": "rosa.kaur@lumen.example",
+  "slack": "rkaur",
+  "team": "mobile"
+ },
+ {
+  "key": "bg_quinn_kaur",
+  "name": "Quinn Kaur",
+  "display": "Quinn Kaur",
+  "aliases": [
+   "Quinn"
+  ],
+  "layer": "work",
+  "rel": "coworker on the security team",
+  "email": "quinn.kaur@lumen.example",
+  "slack": "qkaur",
+  "team": "security"
+ },
+ {
+  "key": "bg_yara_costa",
+  "name": "Yara Costa",
+  "display": "Yara Costa",
+  "aliases": [
+   "Yara"
+  ],
+  "layer": "work",
+  "rel": "coworker on the payments team",
+  "email": "yara.costa@lumen.example",
+  "slack": "ycosta",
+  "team": "payments"
+ },
+ {
+  "key": "bg_nina_haddad",
+  "name": "Nina Haddad",
+  "display": "Nina",
+  "aliases": [
+   "Nina"
+  ],
+  "layer": "work",
+  "rel": "coworker on the payments team",
+  "email": "nina.haddad@lumen.example",
+  "slack": "nhaddad",
+  "team": "payments"
+ },
+ {
+  "key": "bg_leah_becker",
+  "name": "Leah Becker",
+  "display": "Leah Becker",
+  "aliases": [
+   "Leah"
+  ],
+  "layer": "work",
+  "rel": "coworker on the platform team",
+  "email": "leah.becker@lumen.example",
+  "slack": "lbecker",
+  "team": "platform"
+ },
+ {
+  "key": "bg_mara_brooks",
+  "name": "Mara Brooks",
+  "display": "Mara Brooks",
+  "aliases": [
+   "Mara"
+  ],
+  "layer": "work",
+  "rel": "coworker on the data team",
+  "email": "mara.brooks@lumen.example",
+  "slack": "mbrooks",
+  "team": "data"
+ },
+ {
+  "key": "bg_noor_klein",
+  "name": "Noor Klein",
+  "display": "Noor",
+  "aliases": [
+   "Noor"
+  ],
+  "layer": "work",
+  "rel": "coworker on the mobile team",
+  "email": "noor.klein@lumen.example",
+  "slack": "nklein",
+  "team": "mobile"
+ },
+ {
+  "key": "bg_theo_sato",
+  "name": "Theo Sato",
+  "display": "Theo",
+  "aliases": [
+   "Theo"
+  ],
+  "layer": "work",
+  "rel": "coworker on the security team",
+  "email": "theo.sato@lumen.example",
+  "slack": "tsato",
+  "team": "security"
+ },
+ {
+  "key": "bg_lena_iyer",
+  "name": "Lena Iyer",
+  "display": "Lena Iyer",
+  "aliases": [
+   "Lena"
+  ],
+  "layer": "periphery",
+  "rel": "college classmate",
+  "phone": "+1-510-555-0660",
+  "email": "lena85@webmail.example"
+ },
+ {
+  "key": "bg_omar_silva",
+  "name": "Omar Silva",
+  "display": "Omar Silva",
+  "aliases": [
+   "Omar"
+  ],
+  "layer": "periphery",
+  "rel": "climbing gym regular",
+  "phone": "+1-510-555-0495",
+  "email": "omar49@webmail.example"
+ },
+ {
+  "key": "bg_noor_rossi",
+  "name": "Noor Rossi",
+  "display": "Noor",
+  "aliases": [
+   "Noor"
+  ],
+  "layer": "periphery",
+  "rel": "climbing gym regular",
+  "phone": "+1-510-555-0626"
+ },
+ {
+  "key": "bg_mara_iyer",
+  "name": "Mara Iyer",
+  "display": "Mara Iyer",
+  "aliases": [
+   "Mara"
+  ],
+  "layer": "periphery",
+  "rel": "former coworker",
+  "phone": "+1-510-555-0441",
+  "email": "mara78@webmail.example"
+ },
+ {
+  "key": "bg_wen_reyes",
+  "name": "Wen Reyes",
+  "display": "Wen Reyes",
+  "aliases": [
+   "Wen"
+  ],
+  "layer": "periphery",
+  "rel": "barber",
+  "phone": "+1-510-555-0428",
+  "email": "wen3@webmail.example"
+ },
+ {
+  "key": "bg_pablo_sato",
+  "name": "Pablo Sato",
+  "display": "Pablo",
+  "aliases": [
+   "Pablo"
+  ],
+  "layer": "periphery",
+  "rel": "dog-park acquaintance",
+  "phone": "+1-510-555-0523"
+ },
+ {
+  "key": "rosa_delgado",
+  "name": "Rosa Delgado",
+  "display": "Grandma",
+  "aliases": [
+   "Grandma",
+   "Rosa"
+  ],
+  "layer": "family",
+  "rel": "Alex's grandmother (Mom's mom), lives in Walnut Creek"
+ }
+]

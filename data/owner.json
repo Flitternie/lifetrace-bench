@@ -1,0 +1,11 @@
+{
+ "name": "Alex Rivera",
+ "phone": "+1-510-555-0100",
+ "emails": [
+  "alex.rivera@lumen.example",
+  "alexr.oak@mailbox.example",
+  "alexr.oak@webmail.example"
+ ],
+ "slack": "arivera",
+ "about": "backend engineer on payments infra at Lumen; lives in Oakland"
+}
