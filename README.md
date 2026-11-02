@@ -82,7 +82,9 @@ records = sorted((json.loads(l) for f in glob.glob("data/*.jsonl") for l in open
   in several episodes over time.
 - **Splits.** Episodes 1–2 (18 tasks, asked earlier) are `learn`. Episodes 3+ (32 tasks) are `test`. A system with
   memory may run the learn tasks first, in `asked_at` order, and keep what it learned. A memoryless system only needs
-  the test split. Report accuracy on `test`.
+  the test split. Report accuracy on `test`. During the learn tasks a system may keep only its own answers and the
+  records it read. It must not see their entries in `answers.jsonl`. Results that use learn answers are supervised
+  and should be reported separately. All reference results below are unsupervised.
 - **Inputs.** Give the assistant only `data/`, `owner.json` and the question. `answers.jsonl` and `world/cast.json`
   are ground truth.
 
