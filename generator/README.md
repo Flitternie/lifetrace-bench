@@ -15,9 +15,15 @@ python -m lifetrace_gen --out runs/replay --backend replay
 export ANTHROPIC_API_KEY=...
 python -m lifetrace_gen --out runs/new --backend anthropic [--model claude-sonnet-5-5]
 
-# 2b. ...or through the Claude Code CLI (`claude -p`), billed to the CLI's login
+# 2b. ...or the OpenAI API (or any OpenAI-compatible endpoint via OPENAI_BASE_URL)
+export OPENAI_API_KEY=...
+python -m lifetrace_gen --out runs/new --backend openai [--model gpt-6.1-terra]
+
+# 2c. ...or through the Claude Code CLI (`claude -p`), billed to the CLI's login
 python -m lifetrace_gen --out runs/new --backend claude-cli
 ```
+
+The released text was written by Claude Sonnet. Other models keep the same structure but write in their own style.
 
 **Output.** `runs/<name>/lifetrace-bench/` has the same layout as the repository root. Score against it with
 `python ../eval/score.py predictions.jsonl --root runs/<name>/lifetrace-bench`. Internal files (annotations,

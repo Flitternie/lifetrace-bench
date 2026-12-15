@@ -111,12 +111,12 @@ class Renderer:
         if key in self.cache:
             return self.cache[key]
         async with self.sem:
-            out, feedback = None, ""
+            out, feedback, last_err = None, "", None
             for attempt in range(4):
                 try:
                     out, _ = await self.llm.json_call(SYSTEM, prompt + feedback, role="data", tag="gen2_render", branch=s["sid"])
                 except Exception as ex:   # a failed CLI/API call counts as an invalid attempt
-                    out, feedback = {}, f"\n\nPrevious attempt failed ({str(ex)[:80]}); return valid JSON."
+                    out, feedback, last_err = {}, f"\n\nPrevious attempt failed ({str(ex)[:80]}); return valid JSON.", ex
                     continue
                 self.calls += 1
                 if not self._ok(s, out):
@@ -128,7 +128,9 @@ class Renderer:
                 feedback = "\n\nPrevious attempt failed verification; fix these (the tagged message itself must state the whole fact):\n" + \
                            "\n".join(f"- {b}" for b in bad)
             else:
-                out = dict(out or {}, _verify_failed=True)
+                if not (out or {}).get("messages"):   # every attempt failed outright (bad key, no access, ...): stop the run
+                    raise RuntimeError(f"rendering {s['sid']} failed: {last_err!r}")
+                out = dict(out, _verify_failed=True)
         self.cache[key] = out
         return out
 

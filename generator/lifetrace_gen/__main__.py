@@ -2,6 +2,7 @@
 
   python -m lifetrace_gen --out runs/replay --backend replay          # rebuild the released data from the shipped cache
   python -m lifetrace_gen --out runs/new --backend anthropic          # fresh text (needs ANTHROPIC_API_KEY)
+  python -m lifetrace_gen --out runs/new --backend openai             # fresh text (needs OPENAI_API_KEY)
   python -m lifetrace_gen --out runs/new --backend claude-cli         # fresh text via the Claude Code CLI
 
 Output: <out>/lifetrace-bench/ in the benchmark format, plus <out>/build/ (internal files, audit report).
@@ -47,8 +48,8 @@ async def run(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, help="output directory")
-    ap.add_argument("--backend", choices=["replay", "anthropic", "claude-cli"], default="replay")
-    ap.add_argument("--model", help="model id (anthropic default claude-sonnet-5-5; claude-cli default sonnet)")
+    ap.add_argument("--backend", choices=["replay", "anthropic", "openai", "claude-cli"], default="replay")
+    ap.add_argument("--model", help="model id (anthropic default claude-sonnet-5-5; openai default gpt-6.1-terra; claude-cli default sonnet)")
     ap.add_argument("--cache", help="render cache file (default: the shipped cache for replay, <out>/render_cache.json otherwise); "
                                     "an existing cache is reused, so an interrupted run resumes where it stopped")
     ap.add_argument("--concurrency", type=int, default=8)
