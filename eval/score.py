@@ -7,6 +7,7 @@ records, or, with --judge, when a judge model confirms that one of the cited rec
 
   python eval/score.py predictions.jsonl                 # strict: planted support records only
   python eval/score.py predictions.jsonl --judge claude  # + judge for other cited records (needs ANTHROPIC_API_KEY)
+  python eval/score.py predictions.jsonl --root runs/new/lifetrace-bench   # score against a regenerated benchmark
 
 predictions.jsonl, one line per task:
   {"task_id": "H8-E5", "decision_label": "yes_if", "cited": ["mes-8dd7a479", "mes-238094bd"]}
@@ -81,10 +82,11 @@ def main():
     ap.add_argument("--judge", choices=["claude"], default=None)
     ap.add_argument("--model", default="claude-sonnet-5-5")
     ap.add_argument("--out", type=Path, default=None, help="write per-task results as JSONL")
+    ap.add_argument("--root", type=Path, default=HERE, help="benchmark directory (default: this repository)")
     a = ap.parse_args()
-    records = load_records()
-    tasks = {t["task_id"]: t for t in load_jsonl(HERE / "tasks.jsonl")}
-    answers = {x["task_id"]: x for x in load_jsonl(HERE / "answers.jsonl")}
+    records = load_records(a.root)
+    tasks = {t["task_id"]: t for t in load_jsonl(a.root / "tasks.jsonl")}
+    answers = {x["task_id"]: x for x in load_jsonl(a.root / "answers.jsonl")}
     judge = claude_judge(a.model) if a.judge else None
     rows = [score(p, tasks[p["task_id"]], answers[p["task_id"]], records, judge) for p in load_jsonl(a.predictions)]
     if a.out:

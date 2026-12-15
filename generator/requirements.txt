@@ -1,0 +1,3 @@
+pyyaml>=6
+numpy>=1.24
+anthropic>=0.40   # only for --backend anthropic

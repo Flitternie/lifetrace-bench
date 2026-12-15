@@ -32,6 +32,7 @@ answers.jsonl    gold answers and evidence (for scoring only)
 splits.json      learn / test task ids
 world/cast.json  the cast and their relationship to Alex (ground truth, for analysis only)
 eval/score.py    scorer
+generator/       code, prompts and specs that produced the data (see generator/README.md)
 ```
 
 ## Records
@@ -146,10 +147,14 @@ All agents used the same tools, read cap, and model (gpt-6.1-sol).
 
 ## How it was made
 
-People, relationships, and storylines were written by hand. Code generated daily rhythms and the timing of
-cross-app traces. A language model (Claude) wrote the record text from structured specifications. Another pass
-checked that every planted record conveys its fact, and an automated audit scanned the background for accidental
-mentions of hidden facts.
+People, relationships, and storylines were written by hand. Code simulated daily rhythms and the timing of cross-app
+traces. A language model (Claude) wrote the text of chats, Slack and personal email from structured briefs, and
+templates produced browsing, automated email, maps, calendar and contacts. A second model call checked that every
+planted message conveys its fact. A leak filter removed background records that stated a hidden fact.
+
+`generator/` contains the full pipeline. `python -m lifetrace_gen --backend replay` rebuilds these files byte for byte
+from the shipped render cache. With an LLM backend it generates fresh text over the same storylines. See
+`generator/README.md`.
 
 ## License
 

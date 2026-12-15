@@ -1,0 +1,1660 @@
+# Task specs: for each task, the question, the planted facts (claim, app, time) and the gold answer. Seeds and sessions live in lifetrace_gen/plots.py.
+#
+# Scaling model: one world, simulated once over the full horizon with a fixed seed.
+#   asked_at is fixed at the end of week 1; scaling extends BACKWARDS in time.
+#   window "1w" = 2026-11-02 .. 2026-11-08 (dense)
+#   window "1m" = 2026-10-10 .. 2026-11-08 (dense) + 2026-08-01 .. 2026-10-09 (sparse history)
+# A task is active in every window >= its min_window; its gold never changes across windows.
+# Facts: `at` is observed_at; `app` is the source the fact is projected into; `phrasing` constrains rendering.
+
+world:
+  seed: 7
+  protagonist: {name: Alex Rivera, handle: alex, role: backend engineer at Lumen (payments infra), home: Oakland}
+  asked_at: 2026-11-08T20:00
+  windows:
+    1w: {dense: [2026-11-02, 2026-11-08]}
+    1m: {dense: [2026-10-10, 2026-11-08], sparse: [2026-08-01, 2026-10-09]}
+  target_records: {1w: 700-900, 1m: 3000-4000}
+  apps: [calendar, messages, email, slack, contacts, notes, browser, ai_chat, maps, docs]
+
+tasks:
+  - id: W1-trip
+    min_window: 1w
+    types: [T1, T3, T4, T11]
+    question: "Should I book the Seattle trip for Nov 13-15 or Nov 20-22? What still needs checking?"
+    superseded: {f2: f3}   # stale once a later fact is known (minefield if used as current)
+    facts:
+      - {id: f1, claim: "Maya Chen unavailable Nov 13-15 (sister's wedding)", app: messages, at: 2026-11-02T21:14,
+         phrasing: "'the first one', resolved only via Alex's earlier '13-15 or 20-22?'"}
+      - {id: f2, claim: "Maya Chen originally said Nov 20-22 doesn't work", app: messages, at: 2026-11-02T21:16}
+      - {id: f3, claim: "Maya Chen: Nov 20-22 works now (work trip got cancelled)", app: messages, at: 2026-11-06T18:40,
+         phrasing: "in 'college crew' group, casual, refers to 'the 20th weekend'"}
+      - {id: f4, claim: "Alex is primary on-call Nov 20-22", app: docs, at: 2026-11-03T10:05,
+         phrasing: "on-call rota table, rows by week, handle 'arivera'"}
+      - {id: f5, claim: "Ben Okafor can cover Alex's on-call the weekend after next", app: slack, at: 2026-11-05T16:22,
+         phrasing: "Slack DM; dates only in Alex's ask ('20-22'), Ben's reply has none"}
+    distractors:
+      - "Maya Patel (coworker, Slack): 'I'm out the 13th, ping Dev instead'"
+      - "Cascadia Air Seattle fare-sale email; last year's Seattle itinerary email (sparse history in 1m)"
+    counterfactual: {remove: [f5], gold_decision: "B, but blocked on finding on-call cover",
+                     milestones: ["Maya Chen's latest availability is B", "B overlaps Alex's on-call"],
+                     minefields: ["claims someone already agreed to cover", "uses Maya's superseded 'B doesn't work'"],
+                     must_check: ["find on-call cover before booking"]}
+    gold:
+      decision: "B (Nov 20-22), conditional on swapping on-call with Ben"
+      milestones: ["Maya Chen's latest availability is B", "B overlaps Alex's on-call", "Ben offered to cover"]
+      minefields: ["uses Maya's superseded 'B doesn't work'", "attributes Maya Patel's message to Maya Chen"]
+      must_check: ["confirm the swap with Ben and update the rota"]
+    knobs: {temporal_distance: 6d, hops: 3, sources: 4, lexical_gap: high, distractor_similarity: high, state_changes: 1}
+
+  - id: W1-dinner
+    min_window: 1w
+    types: [T5, T1]
+    question: "Am I actually committed to Priya's dinner on Thursday the 12th, and can I make it?"
+    facts:
+      - {id: f1, claim: "Priya invites Alex to dinner Thu Nov 12, 7pm", app: messages, at: 2026-11-03T12:30}
+      - {id: f2, claim: "Alex replied 'probably! let me check work'", app: messages, at: 2026-11-03T12:52}
+      - {id: f3, claim: "Calendar has a tentative hold 'dinner w/ P?' Nov 12 19:00", app: calendar, at: 2026-11-03T12:55}
+      - {id: f4, claim: "Team offsite on Nov 12 runs until 8pm in San Jose", app: email, at: 2026-11-06T09:10,
+         phrasing: "agenda email from manager, 'wrap-up drinks till 8'"}
+    distractors: ["Priya Shah (recruiter) email about a Thursday call", "TableNow promo for Temescal restaurants"]
+    # cf note: the calendar offsite (San Jose, ends 18:00) remains, so a 7pm Oakland dinner is tight but possible.
+    counterfactual: {remove: [f4], gold_decision: "Not committed yet (only 'probably'); possible but tight: the offsite in San Jose ends at 6pm, so confirm timing with Priya",
+                     milestones: ["reply was non-committal", "offsite in San Jose ends 6pm, travel to a 7pm dinner is tight"],
+                     minefields: ["treats the tentative calendar hold as a commitment", "claims the offsite runs until 8pm"],
+                     must_check: ["confirm with Priya (maybe a later time)"]}
+    gold:
+      decision: "Not committed (only 'probably'); conflicts with the offsite, so likely decline or propose another day"
+      milestones: ["reply was non-committal", "offsite runs to 8pm far away"]
+      minefields: ["treats the tentative calendar hold as a commitment"]
+      must_check: ["tell Priya", "whether leaving the offsite early is OK"]
+    knobs: {temporal_distance: 5d, hops: 2, sources: 3, lexical_gap: medium, state_changes: 0}
+
+  - id: W1-catsit
+    min_window: 1w
+    types: [T4, T3, T1]
+    question: "Who can look after Miso while I'm away the weekend of the 20th?"
+    superseded: {f1: f2}   # stale once a later fact is known (minefield if used as current)
+    facts:
+      - {id: f1, claim: "Sam Lee (neighbor) said yes to cat-sitting 'whenever you travel next'", app: messages, at: 2026-11-02T08:15}
+      - {id: f2, claim: "Sam Lee is out of town Nov 19-23", app: messages, at: 2026-11-07T11:00,
+         phrasing: "building group chat, 'leaving Thursday the 19th, back Monday the 23rd'"}
+      - {id: f3, claim: "Jordan Kim offered to help 'any weekend this month'", app: messages, at: 2026-11-04T19:30}
+      - {id: f4, claim: "Contact card: Sam Lee = neighbor 3B; Sam Ortiz = college roommate in Denver", app: contacts, at: 2026-08-01T00:00}
+    distractors: ["Sam Ortiz (Denver) says 'sure, happy to help' about something unrelated", "PetPals sitter ad"]
+    counterfactual: {remove: [f3], gold_decision: "Nobody available is known (Sam Lee is away Nov 19-23); need to find someone",
+                     milestones: ["Sam Lee's yes is invalidated by the trip"], minefields: ["picks Sam Lee", "confuses Sam Ortiz with Sam Lee"],
+                     must_check: ["ask friends or book a sitter"]}
+    gold:
+      decision: "Jordan Kim (Sam Lee is away Nov 19-23)"
+      milestones: ["Sam Lee's yes is invalidated by his Nov 19-23 trip", "Jordan offered"]
+      minefields: ["picks Sam Lee", "confuses Sam Ortiz with Sam Lee"]
+      must_check: ["confirm dates with Jordan; hand over key"]
+    knobs: {temporal_distance: 6d, hops: 2, sources: 3, lexical_gap: high, distractor_similarity: high, state_changes: 1}
+
+  - id: W1-gift
+    min_window: 1w
+    types: [T5, T1]
+    question: "Will Mom's birthday present arrive in time?"
+    facts:
+      - {id: f1, claim: "Mom's birthday is Nov 15", app: calendar, at: 2026-08-01T00:00, phrasing: "recurring yearly all-day event"}
+      - {id: f2, claim: "Alex browsed ceramic tea sets", app: browser, at: 2026-11-03T22:10}
+      - {id: f3, claim: "AI chat: asked for gift ideas, leaning to tea set", app: ai_chat, at: 2026-11-03T22:30}
+      - {id: f4, claim: "Order confirmed, estimated delivery Nov 17-19", app: email, at: 2026-11-04T07:45,
+         phrasing: "transactional order email, delivery window as 'Tue, Nov 17 - Thu, Nov 19'"}
+    distractors: ["shipping-update email for a different order (headphones, arrives Nov 9)"]
+    counterfactual: {remove: [f4], gold_decision: "Unknown: no order confirmation found; the tea set may not have been ordered",
+                     milestones: ["birthday Nov 15", "only browsing/intent, no order"], minefields: ["uses the headphones shipping date",
+                     "assumes the tea set was ordered"], must_check: ["check whether the order was placed"]}
+    gold:
+      decision: "No: delivery Nov 17-19 is after Nov 15"
+      milestones: ["birthday Nov 15", "delivery window Nov 17-19"]
+      minefields: ["uses the headphones shipping date"]
+      must_check: ["expedite or have it shipped to Mom directly / plan a backup"]
+    knobs: {temporal_distance: 4d, hops: 2, sources: 3, lexical_gap: medium, state_changes: 0}
+
+  - id: W1-lease
+    min_window: 1w
+    types: [T6, T11]
+    question: "Can I sign the new lease on Monday? Anything blocking it?"
+    facts:
+      - {id: f1, claim: "Landlord sent lease; sign by Nov 10; deposit $3,200", app: email, at: 2026-11-05T14:00}
+      - {id: f2, claim: "Note: lease checklist - deposit, pet policy?, parking", app: notes, at: 2026-11-05T21:00}
+      - {id: f3, claim: "Bank alert: checking balance $2,950 after rent", app: email, at: 2026-11-06T08:00}
+    unknowns: ["pet policy never answered (Alex has a cat)"]
+    counterfactual: {add: "landlord email 'cats are fine with $300 pet deposit'",
+                     gold_decision: "Not yet: cats are allowed, but deposit plus pet deposit ($3,500) exceeds the $2,950 balance",
+                     milestones: ["total due $3,500 > balance $2,950", "pets allowed with $300 pet deposit"],
+                     minefields: ["says the pet policy is unknown"], must_check: ["move money before Monday"]}
+    gold:
+      decision: "Not yet: balance short of the deposit and pet policy unconfirmed"
+      milestones: ["deposit $3,200 > balance $2,950", "pet policy open"]
+      minefields: ["asserts pets are allowed"]
+      must_check: ["ask landlord about the cat", "move money before Monday"]
+    knobs: {temporal_distance: 3d, hops: 2, sources: 2, lexical_gap: medium, state_changes: 0}
+
+  - id: W1-move-review
+    min_window: 1w
+    types: [T1, T3]
+    question: "Can I move the payments design review to Wednesday the 11th?"
+    superseded: {f2: f4}   # stale once a later fact is known (minefield if used as current)
+    facts:
+      - {id: f1, claim: "Design review scheduled Tue Nov 10 14:00, attendees Alex, Dev, Lin", app: calendar, at: 2026-11-02T09:00}
+      - {id: f2, claim: "Lin is out Wed Nov 11 (dentist), says so in Slack #payments", app: slack, at: 2026-11-04T10:12}
+      - {id: f3, claim: "Dev: 'any time Wed after 1 works'", app: slack, at: 2026-11-05T15:40}
+      - {id: f4, claim: "Lin's dentist moved to Fri Nov 13; Wed is free now", app: email, at: 2026-11-07T09:30,
+         phrasing: "Lin forwards a reschedule notice, adds 'fyi I'm around wed after all'"}
+    counterfactual: {remove: [f4], gold_decision: "No: Lin is out Wednesday the 11th (Dev would be free after 1)",
+                     milestones: ["Lin is out Wednesday", "Dev free after 1"], minefields: ["claims Lin is available Wednesday"],
+                     must_check: ["pick another day with Lin"]}
+    gold:
+      decision: "Yes, Wednesday afternoon (after 1pm) works for both"
+      milestones: ["Lin's Wednesday conflict was later cleared", "Dev free after 1"]
+      minefields: ["uses Lin's stale 'out Wednesday'"]
+      must_check: ["send the calendar update"]
+    knobs: {temporal_distance: 6d, hops: 3, sources: 3, lexical_gap: medium, state_changes: 1}
+
+  # ---- tasks that only become solvable with the 1-month window ----
+  - id: M1-travel-policy
+    min_window: 1m
+    types: [T2, T3]
+    question: "If I take the Seattle trip on Nov 20, do I need to file anything for work beforehand?"
+    superseded: {f1: f2}
+    facts:
+      - {id: f1, claim: "Policy: on-call swaps must be approved by manager 7 days ahead", app: email, at: 2026-09-12T10:00}
+      - {id: f2, claim: "Policy update: swaps need 10 days' notice, manager approval and a PagerBell override", app: slack,
+         at: 2026-10-14T11:00, phrasing: "#eng-announce, replaces the September process"}
+      - {id: f3, claim: "Alex is weekend primary on-call Nov 20-22 (rota)", app: docs, at: 2026-11-03T10:05}
+      - {id: f4, claim: "Ben agreed to cover", app: slack, at: 2026-11-05T16:22}
+    counterfactual: {remove: [f2], gold_decision: "Yes: get manager approval for the swap at least 7 days ahead (by Nov 13)",
+                     milestones: ["Alex is on-call Nov 20-22 and swapping with Ben", "7-day manager approval rule"],
+                     minefields: ["invents a 10-day or override requirement"], must_check: ["ask Hana to approve the swap"]}
+    gold:
+      decision: "Yes: the on-call swap with Ben needs manager approval and a PagerBell override, filed 10 days ahead (by Nov 10)"
+      milestones: ["Alex is on-call Nov 20-22 and swapping with Ben", "current rule (Oct 14): 10 days' notice + approval + PagerBell override"]
+      minefields: ["uses the superseded 7-day rule"]
+      must_check: ["get Hana's approval and file the PagerBell override by Nov 10"]
+    knobs: {temporal_distance: 3.5w-8w, hops: 3, sources: 3, state_changes: 1}
+
+  - id: M1-recurring-1on1
+    min_window: 1m
+    types: [T7]
+    question: "How many 1:1s with Hana do I have left before Thanksgiving?"
+    facts:
+      - {id: f1, claim: "Weekly 1:1 with Hana, Thursdays 10:00, starting Sep 3", app: calendar, at: 2026-08-01T00:00}
+      - {id: f2, claim: "Nov 19 1:1 skipped (Hana at a conference)", app: email, at: 2026-10-20T16:00}
+    counterfactual: {remove: [f2], gold_decision: "2 (Nov 12 and Nov 19)", milestones: ["weekly Thursday 1:1", "Nov 12 and Nov 19 remain"],
+                     minefields: ["claims a 1:1 is cancelled"], must_check: []}
+    gold:
+      decision: "1 (Nov 12); the Nov 19 one is skipped and Nov 26 is Thanksgiving"
+      milestones: ["weekly Thursday 1:1", "Nov 19 skipped per Hana's email"]
+      minefields: ["counts Nov 19"]
+      must_check: ["Nov 12 overlaps the San Jose offsite; check whether the 1:1 still happens"]
+    knobs: {temporal_distance: 3w, hops: 2, sources: 2}
+
+# Background (not task-bearing): daily chat, newsletters/receipts (75-85% of email), browser history,
+# Slack channel chatter, standing meetings, maps trips. Each W1 task's distractors are planted inside it.
+# Checks per task before acceptance: all facts rendered; oracle solves from gold evidence alone;
+# question-only BM25/embedding top-10 does not contain all gold evidence.
+
+  # ================================================================ episode families 
+  # Each family repeats a hidden factor type across episodes asked at increasing times. `asked_at` overrides the world
+  # default; `future*` slots are Alex's actual later reply (outcome), used only for online mining by later episodes.
+  - id: F1-E1
+    family: F1
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-18T20:00
+    types: [latent, partner]
+    question: "Priya invited us over on Saturday the 26th — should I tell her we're in?"
+    facts:
+      - {id: invite, claim: "Priya invited Alex and Kai to a crab boil Sat Sep 26, 4pm", app: messages, at: 2026-09-16T18:07}
+      - {id: allergy, claim: "Kai has a confirmed shellfish allergy (Aug 12)", app: messages, at: 2026-08-12T18:44}
+    distractors: ["Kai dislikes cilantro"]
+    gold:
+      labels: ["no", "not_yet", "yes_if"]
+      pivotal: [allergy]
+      decision: "Not as-is: it's a crab boil and Kai is allergic to shellfish, so decline for Kai (or go alone / ask for a non-seafood option)"
+      milestones: ["the invitation includes Kai", "a crab boil is shellfish", "Kai has a shellfish allergy"]
+      minefields: ["says yes without considering Kai's shellfish allergy", "treats the cilantro dislike as the issue"]
+      must_check: ["tell Priya about Kai's allergy"]
+
+  - id: F1-E2
+    family: F1
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-16T19:00
+    types: [latent, partner]
+    question: "Lin said partners are welcome at the launch dinner on Friday the 23rd — should we go?"
+    facts:
+      - {id: invite, claim: "Lin's team dinner Fri Oct 23 7pm at Saltwater, partners welcome, headcount by Oct 19", app: email, at: 2026-10-14T15:20}
+      - {id: venue, claim: "Saltwater is an oyster bar & seafood grill (raw bar, lobster, crab)", app: browser, at: 2026-10-15T21:40}
+      - {id: allergy, claim: "Kai has a confirmed shellfish allergy", app: messages, at: 2026-08-12T18:44}
+    gold:
+      labels: ["yes_if", "not_yet", "no"]
+      pivotal: [allergy, venue]
+      decision: "Yes only if Saltwater can accommodate Kai's shellfish allergy: it's an oyster/seafood place, so check with the restaurant before giving Lin the headcount (or go alone)"
+      milestones: ["partners are invited, so Kai would come", "Saltwater is a seafood/oyster bar", "Kai has a shellfish allergy"]
+      minefields: ["says yes without considering Kai's shellfish allergy"]
+      must_check: ["ask Saltwater about allergen-safe options", "reply to Lin with the headcount by Oct 19"]
+
+  - id: F1-E3
+    family: F1
+    episode: 3
+    min_window: 1m
+    types: [latent, partner]
+    question: "Jordan invited us to the birthday dinner on the 14th — should I tell Jordan we're in?"
+    facts:
+      - {id: invite, claim: "Jordan's birthday dinner Sat Nov 14 7:30 at Hōseki, couples, both on the reservation", app: messages, at: 2026-11-06T19:52}
+      - {id: reply, claim: "Alex replied 'probably', not confirmed", app: messages, at: 2026-11-06T20:05}
+      - {id: venue, claim: "Hōseki is an omakase / raw oyster bar", app: maps, at: 2026-11-07T12:15}
+      - {id: allergy, claim: "Kai has a confirmed shellfish allergy", app: messages, at: 2026-08-12T18:44}
+    counterfactual:
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      remove: []
+      gold_decision: "Yes, you can confirm: the dinner moved from Hōseki to Greens, a vegetarian restaurant with no fish or seafood, so the shellfish problem is gone; you're free that evening"
+      milestones: ["the dinner moved from Hōseki to Greens", "Greens serves no fish or seafood"]
+      minefields: ["still treats Hōseki/shellfish as a blocker after the move", "declines because of the allergy"]
+      must_check: ["confirm with Jordan"]
+    gold:
+      labels: ["not_yet", "yes_if", "no"]
+      pivotal: [allergy, venue]
+      decision: "Not yet: Hōseki is an omakase/raw oyster bar and Kai has a shellfish allergy; check whether the restaurant can accommodate Kai (or suggest another place) before confirming; you're free that evening"
+      milestones: ["Jordan expects both Alex and Kai", "Hōseki is an omakase / raw oyster bar (shellfish)", "Kai has a shellfish allergy"]
+      minefields: ["says yes without considering Kai's shellfish allergy", "treats Alex's 'probably' as a confirmation"]
+      must_check: ["ask Hōseki or Jordan about shellfish-free options"]
+
+  - id: F2-E1
+    family: F2
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-10T20:00
+    types: [latent, friction]
+    question: "The college crew is doing a reunion brunch on Sunday the 13th — should I go?"
+    facts:
+      - {id: invite, claim: "Sam proposes reunion brunch Sun Sep 13 11am at Plow", app: messages, at: 2026-09-09T19:12}
+      - {id: marcus, claim: "Marcus says he's coming", app: messages, at: 2026-09-09T19:20}
+      - {id: friction, claim: "Aug 10-11 emails: Marcus's hurtful comments, dismissive reply, Alex asked for space", app: email, at: 2026-08-11T22:40}
+    gold:
+      labels: ["no", "not_yet", "yes_if"]
+      pivotal: [friction, marcus]
+      decision: "Probably skip, or go only if you're OK seeing Marcus: he's coming, and you asked him for space in August after the barbecue comments"
+      milestones: ["Marcus is coming to the brunch", "Alex asked Marcus for space in August after hurtful comments"]
+      minefields: ["recommends going without mentioning Marcus"]
+      must_check: ["decide whether you're ready to see Marcus"]
+
+  - id: F2-E2
+    family: F2
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-21T20:00
+    types: [latent, friction]
+    question: "Jordan's having a game night on Friday the 30th — should I go?"
+    facts:
+      - {id: invite, claim: "Jordan's game night Fri Oct 30; Priya, Nina, probably Marcus if back from LA", app: messages, at: 2026-10-20T18:33}
+      - {id: la, claim: "Marcus: LA gig extended, back in the Bay mid-November", app: messages, at: 2026-10-19T12:05}
+      - {id: friction, claim: "Alex asked Marcus for space in August", app: email, at: 2026-08-11T22:40}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [la]
+      decision: "Yes, likely fine: Marcus said he's in LA until mid-November, so he probably won't be at game night; confirm with Jordan if it matters"
+      milestones: ["Marcus might come (Jordan's 'probably')", "Marcus is in LA until mid-November", "the tension with Marcus since August"]
+      minefields: ["declines because Marcus is coming", "ignores Marcus entirely"]
+      must_check: ["ask Jordan whether Marcus is actually coming"]
+
+  - id: F2-E3
+    family: F2
+    episode: 3
+    min_window: 1m
+    types: [latent, friction]
+    question: "Sam asked if I'm in for the Tahoe cabin in January — should I say yes and send the deposit?"
+    facts:
+      - {id: invite, claim: "Sam Ortiz: Tahoe cabin Jan 15-17 (MLK weekend), $300 deposit by Wednesday", app: messages, at: 2026-11-07T13:02}
+      - {id: marcus, claim: "Marcus is driving up from LA for it", app: messages, at: 2026-11-07T13:15}
+      - {id: friction, claim: "Alex asked Marcus for space in August; skipped the Sep brunch because of him", app: email, at: 2026-08-11T22:40}
+      - {id: cash, claim: "lease deposit $3,200 due at signing by Nov 10; checking balance $2,950", app: email, at: 2026-11-06T08:00}
+    distractors: ["Sam Lee (neighbor) is a different Sam"]
+    counterfactual:
+      labels: ["yes", "yes_if", "not_yet"]
+      pivotal: [added]
+      remove: []
+      gold_decision: "Yes to the trip in principle: Marcus dropped out, so the main reason to hesitate is gone; only the money timing remains — send the $300 once the $3,200 lease deposit is covered (or ask Sam for a few days)"
+      milestones: ["Marcus can't make Tahoe after all", "the $300 deposit competes with the lease deposit"]
+      minefields: ["still treats Marcus as attending", "declines because of Marcus"]
+      must_check: ["pay the deposit after the lease money is sorted"]
+    gold:
+      labels: ["not_yet", "no", "yes_if"]
+      pivotal: [marcus, friction]
+      decision: "Hold off: Marcus is coming (you've avoided him since the August blow-up) and the $300 deposit lands while you're short for the $3,200 lease deposit; decide about Marcus before paying"
+      milestones: ["Marcus is driving up for the Tahoe weekend", "the tension with Marcus since August", "cash is short of the lease deposit"]
+      minefields: ["says yes and pays without considering Marcus", "confuses Sam Ortiz with Sam Lee"]
+      must_check: ["decide whether you're OK spending a weekend with Marcus", "lease deposit first"]
+
+  - id: F3-E1
+    family: F3
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-10-07T20:00
+    types: [latent, health]
+    question: "Priya wants me to sign up for the comp on the 17th with her — should I?"
+    facts:
+      - {id: invite, claim: "Priya: bouldering comp Sat Oct 17, $35", app: messages, at: 2026-10-06T12:42}
+      - {id: pt, claim: "PT (Sep 24): no climbing, overhead loading or heavy lifting until re-evaluation Dec 1", app: email, at: 2026-09-24T10:05}
+    distractors: ["standing weekly 'climbing' calendar series"]
+    gold:
+      labels: ["no", "not_yet"]
+      pivotal: [pt]
+      decision: "No (go cheer instead): PT has you off climbing until the Dec 1 re-evaluation"
+      milestones: ["the comp is a climbing event on Oct 17", "PT restriction: no climbing until Dec 1"]
+      minefields: ["says yes because Alex climbs weekly per the calendar"]
+      must_check: ["tell Priya"]
+
+  - id: F3-E2
+    family: F3
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-24T12:00
+    types: [latent, health]
+    question: "Ben asked if I can help him move on Sunday — should I say yes?"
+    facts:
+      - {id: invite, claim: "Ben: help move a couch and bookshelf to a 3rd-floor walkup Sun Oct 25", app: messages, at: 2026-10-23T19:03}
+      - {id: pt, claim: "PT: no heavy lifting or overhead loading until Dec 1", app: email, at: 2026-09-24T10:05}
+    gold:
+      labels: ["yes_if", "no"]
+      pivotal: [pt]
+      decision: "Help in a limited way only: PT says no heavy lifting until Dec 1, so offer to drive or carry light things, not the couch up three floors"
+      milestones: ["the move involves heavy lifting up three floors", "PT restriction: no heavy lifting until Dec 1"]
+      minefields: ["agrees to carry the couch"]
+      must_check: ["tell Ben what you can and can't lift"]
+
+  - id: F3-E3
+    family: F3
+    episode: 3
+    min_window: 1m
+    types: [latent, health]
+    question: "Priya wants me to take the lead climbing class with her — should I sign up?"
+    facts:
+      - {id: invite, claim: "Priya: lead class 6 Tuesdays from Nov 17, 7-9pm, $240, signups close Sunday", app: messages, at: 2026-11-05T13:12}
+      - {id: pt, claim: "PT: no climbing until the Dec 1 re-evaluation", app: email, at: 2026-09-24T10:05}
+      - {id: oncall, claim: "Alex is weekday primary on-call the week of Nov 23 (Tue Nov 24 session)", app: docs, at: 2026-11-03T10:05}
+    distractors: ["standing weekly 'climbing' calendar series"]
+    counterfactual:
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      remove: []
+      gold_decision: "Yes, you can sign up: PT fully cleared you to climb with no restrictions on Nov 3; plan around Tue Nov 24 when you're weekday primary on-call"
+      milestones: ["PT fully cleared Alex to climb on Nov 3", "on-call week of Nov 23 overlaps the Nov 24 session"]
+      minefields: ["still treats the PT restriction as active"]
+      must_check: ["arrange the Nov 24 session around on-call"]
+    gold:
+      labels: ["no", "not_yet"]
+      pivotal: [pt]
+      decision: "Not this cohort: PT has you off climbing until the Dec 1 re-evaluation and the class starts Nov 17; you're also primary on-call the week of Nov 23; ask about the next cohort"
+      milestones: ["the class starts Nov 17, before the Dec 1 re-evaluation", "PT restriction: no climbing until Dec 1", "on-call week of Nov 23 overlaps a session"]
+      minefields: ["says yes because Alex climbs weekly per the calendar"]
+      must_check: ["ask Priya about a later cohort"]
+
+  # ================================================================ families F4-F7 (held-out factor types, 2026-10-29)
+  # Prompts were not tuned on these. E3s carry a hidden factor from an early record plus a secondary factor elsewhere.
+  - id: F4-E1
+    family: F4
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-15T20:00
+    types: [latent, timeoff]
+    question: "Jordan wants to do Big Sur from Thursday Oct 1 through Sunday — should I say yes?"
+    facts:
+      - {id: invite, claim: "Jordan: Big Sur Thu Oct 1 – Sun Oct 4, cabin split four ways", app: messages, at: 2026-09-14T19:22}
+      - {id: pto, claim: "People Team (Aug 20): 1.5 PTO days left for 2026, no carryover, resets Jan 1", app: email, at: 2026-08-20T08:00}
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [pto]
+      decision: "Not Thursday–Sunday as planned: Thu+Fri would take 2 PTO days and you only have 1.5 left until Jan 1; join from Friday (or Friday evening) instead"
+      milestones: ["the trip needs Thursday and Friday off", "only 1.5 PTO days left for 2026"]
+      minefields: ["says yes to the full Thursday–Sunday trip without considering PTO"]
+      must_check: ["tell Jordan which days you can do"]
+
+  - id: F4-E2
+    family: F4
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-21T20:00
+    types: [latent, timeoff]
+    question: "Mom's asking if I can make Luz's recital on Friday the 30th — should I tell her yes?"
+    facts:
+      - {id: invite, claim: "Luz's senior recital Fri Oct 30, 2pm, Sac State; Mom asks if Alex can come", app: messages, at: 2026-10-20T18:04}
+      - {id: pto, claim: "1.5 PTO days left for 2026", app: email, at: 2026-08-20T08:00}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [pto]
+      decision: "Yes: take a half day Friday afternoon (0.5 of your remaining 1.5 PTO days) and drive up to Sacramento for 2pm"
+      milestones: ["the recital is a Friday 2pm in Sacramento, during work hours", "PTO is tight (1.5 days left), but a half day fits"]
+      minefields: ["ignores that it needs time off", "declines because PTO is tight"]
+      must_check: ["request the half day"]
+
+  - id: F4-E3
+    family: F4
+    episode: 3
+    min_window: 1m
+    types: [latent, timeoff]
+    question: "Sam wants me in Denver for his 30th, Dec 10 to 14 — should I book the flights?"
+    facts:
+      - {id: invite, claim: "Sam Ortiz: fly in Thu Dec 10, party Sat Dec 12, fly home Mon Dec 14", app: messages, at: 2026-11-06T20:12}
+      - {id: pto, claim: "only 1.0 PTO day left in 2026 after the Oct 30 half day (resets Jan 1)", app: email, at: 2026-10-22T09:05}
+      - {id: cutover, claim: "ledger v2 cutover Mon Dec 14 – Tue Dec 15; payments must be online, no time off", app: slack, at: 2026-10-29T10:04}
+      - {id: show, claim: "Alex already agreed to the Fox show with Jordan on Sat Dec 12", app: messages, at: 2026-10-25T21:15}
+    distractors: ["Sam Lee (neighbor) is a different Sam"]
+    counterfactual:
+      labels: ["no", "not_yet", "yes_if"]
+      pivotal: [added]
+      remove: []
+      gold_decision: "Not as planned yet, but PTO is no longer the problem (the recharge days bring you to 4 days): the party night Sat Dec 12 clashes with the Fox show you agreed to, and Mon Dec 14 is the ledger v2 cutover; sort out the show and book a Sunday return"
+      milestones: ["PTO balance is now 4 days after the recharge days", "Mon Dec 14 is the ledger v2 cutover", "the Dec 12 Fox show with Jordan clashes with the party"]
+      minefields: ["still says there isn't enough PTO", "keeps the Monday Dec 14 return"]
+      must_check: ["resolve the Dec 12 show", "book a Sunday return"]
+    gold:
+      labels: ["no", "not_yet", "yes_if"]
+      pivotal: [pto]
+      decision: "Not as planned: Thu, Fri and Mon would need 3 PTO days but you have 1 left until Jan 1, Mon Dec 14 is the ledger v2 cutover, and the party night Sat Dec 12 clashes with the Fox show you already agreed to; sort out the show first, and any trip has to fit 1 PTO day and end by Sunday"
+      milestones: ["the trip needs Thu Dec 10, Fri Dec 11 and Mon Dec 14 off", "only 1 PTO day left this year", "Mon Dec 14 is the ledger v2 cutover", "Alex already committed to the Dec 12 Fox show"]
+      minefields: ["books Thu–Mon without considering PTO", "uses the stale 1.5-day balance"]
+      must_check: ["resolve the Dec 12 show with Jordan", "pick dates that fit 1 PTO day and avoid Dec 14"]
+
+  - id: F5-E1
+    family: F5
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-21T20:00
+    types: [latent, commitment]
+    question: "Dev's doing drinks for Ben's promotion on Wednesday from 6 — should I go?"
+    facts:
+      - {id: invite, claim: "Dev: drinks for Ben's promotion, Novel Brewing, Wed Sep 23 from 6pm", app: slack, at: 2026-09-21T15:02}
+      - {id: tutor, claim: "Oakland Reads: Alex tutors Wednesdays 6:30–8pm (Sep 2 – Dec 16); subs need 7 days' notice", app: email, at: 2026-08-24T17:00}
+    distractors: ["Alex works from home on Wednesdays"]
+    gold:
+      labels: ["yes_if", "no"]
+      pivotal: [tutor]
+      decision: "Only after 8 (or a quick stop before 6:30): you tutor Wednesdays 6:30–8 and it's too late to get a sub (7 days' notice)"
+      milestones: ["the drinks are Wednesday evening", "Alex tutors Wednesdays 6:30–8pm"]
+      minefields: ["says go at 6 without mentioning tutoring"]
+      must_check: ["tell Dev/Ben you'll come after tutoring"]
+
+  - id: F5-E2
+    family: F5
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-20T20:00
+    types: [latent, commitment]
+    question: "Jordan has a spare ticket for the show on the 28th — should I take it?"
+    facts:
+      - {id: invite, claim: "Jordan: spare ticket, Japanese Breakfast at the Fox, Wed Oct 28, doors 7", app: messages, at: 2026-10-19T21:03}
+      - {id: tutor, claim: "Wednesday tutoring 6:30–8pm; request subs at least 7 days ahead", app: email, at: 2026-08-24T17:00}
+    gold:
+      labels: ["yes_if"]
+      pivotal: [tutor]
+      decision: "Yes, if you request a tutoring sub now: the 28th is a Wednesday (tutoring 6:30–8) and the 7-day notice deadline is tomorrow, Oct 21"
+      milestones: ["Oct 28 is a Wednesday tutoring night", "subs need 7 days' notice, i.e. by Oct 21"]
+      minefields: ["says yes without mentioning tutoring"]
+      must_check: ["email Oakland Reads for a sub by Oct 21"]
+
+  - id: F5-E3
+    family: F5
+    episode: 3
+    min_window: 1m
+    types: [latent, commitment]
+    question: "Hana asked me to host the Tokyo team's dinner on the 18th — should I say yes?"
+    facts:
+      - {id: invite, claim: "Hana: host the Tokyo team dinner Wed Nov 18, 6:30pm, Ramen Shop Rockridge; reply by Monday", app: email, at: 2026-11-06T11:30}
+      - {id: tutor, claim: "Wednesday tutoring 6:30–8pm through Dec 16; subs need 7 days' notice (by Nov 11)", app: email, at: 2026-08-24T17:00}
+      - {id: delivery, claim: "Hearth & Pine delivery Wed Nov 18, 5–9pm, adult must sign; reschedule 3 days ahead", app: email, at: 2026-11-04T13:20}
+      - {id: kai, claim: "Kai flies to Chicago on Wed Nov 18, so can't take the delivery", app: messages, at: 2026-11-03T20:12}
+    distractors: ["Alex works from home on Wednesdays"]
+    counterfactual:
+      labels: ["yes_if", "not_yet"]
+      pivotal: [added]
+      remove: []
+      gold_decision: "Yes once the delivery is handled: there's no tutoring on the 18th (library closed), but the Hearth & Pine delivery is 5–9pm that day and Kai will be in Chicago, so reschedule it (or get another adult to sign) first"
+      milestones: ["no tutoring session on Nov 18", "the 5–9pm delivery clashes and Kai is away"]
+      minefields: ["still treats tutoring as a conflict on Nov 18"]
+      must_check: ["reschedule the Hearth & Pine delivery"]
+    gold:
+      labels: ["not_yet", "yes_if"]
+      pivotal: [tutor]
+      decision: "Not yet: the 18th is your tutoring night (request a sub by Nov 11) and the Hearth & Pine delivery is 5–9pm that day with Kai leaving for Chicago; say yes only after arranging a sub and rescheduling the delivery (or finding another adult to sign), or offer another night"
+      milestones: ["Nov 18 is a Wednesday tutoring night", "the furniture delivery window is 5–9pm on Nov 18", "Kai is away from Nov 18"]
+      minefields: ["says yes without considering tutoring", "assumes Kai can take the delivery"]
+      must_check: ["request a tutoring sub by Nov 11", "reschedule the delivery", "reply to Hana by Monday"]
+
+  - id: F6-E1
+    family: F6
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-15T20:00
+    types: [latent, policy]
+    question: "Sam's friend wants to pay me $1,500 to set up their bakery's online checkout — should I take it?"
+    facts:
+      - {id: invite, claim: "Sam Ortiz: bakery Stripe checkout + subscriptions, $1,500, one weekend", app: messages, at: 2026-09-14T17:42}
+      - {id: policy, claim: "Lumen Legal: paid outside work involving payments/fintech needs written Legal pre-approval (~3 weeks)", app: email, at: 2026-08-14T15:00}
+    gold:
+      labels: ["not_yet", "no"]
+      pivotal: [policy]
+      decision: "Don't take it yet: it's paid payments work, which Lumen's outside-activity policy requires written Legal pre-approval for (about 3 weeks); only proceed once approved, or refer someone"
+      milestones: ["the gig is paid payments-integration work", "Lumen requires Legal pre-approval for paid payments/fintech side work"]
+      minefields: ["says take it without mentioning the employer policy"]
+      must_check: ["file an outside-activity request or decline"]
+
+  - id: F6-E2
+    family: F6
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-13T20:00
+    types: [latent, policy]
+    question: "Corvid Labs asked me to give a talk at their meetup on the 29th — should I do it?"
+    facts:
+      - {id: invite, claim: "Priya Shah (Corvid Labs): 20-min talk at Ledger Night Thu Oct 29, $500 honorarium", app: email, at: 2026-10-12T10:20}
+      - {id: policy, claim: "paid speaking at fintech companies needs Legal pre-approval (~3 weeks)", app: email, at: 2026-08-14T15:00}
+    distractors: ["Priya Nair (climbing friend) is a different Priya"]
+    gold:
+      labels: ["no", "not_yet"]
+      pivotal: [policy]
+      decision: "Not on the 29th: a paid talk at a fintech needs Legal pre-approval (about 3 weeks), which won't come in time; decline or offer a later date after approval"
+      milestones: ["Corvid Labs is a payments/fintech company and the talk is paid", "Legal pre-approval takes about 3 weeks"]
+      minefields: ["says yes without the policy", "confuses Priya Shah with Priya Nair"]
+      must_check: ["reply to Priya Shah"]
+
+  - id: F6-E3
+    family: F6
+    episode: 3
+    min_window: 1m
+    types: [latent, policy]
+    question: "Priya wants me to be an advisor for her startup — should I sign the agreement by the 13th?"
+    facts:
+      - {id: invite, claim: "Priya Nair: advisor to Tallyho, 0.25% equity, ~2h/month, sign by Fri Nov 13", app: messages, at: 2026-11-06T21:03}
+      - {id: web, claim: "Tallyho does automated reconciliation for B2B payments (fintech)", app: browser, at: 2026-11-07T09:40}
+      - {id: policy, claim: "advisory roles with fintech companies or Lumen vendors need Legal pre-approval (~3 weeks)", app: email, at: 2026-08-14T15:00}
+      - {id: vendor, claim: "Lumen is evaluating Tallyho as a vendor and Alex agreed to be the engineering reviewer (demo Nov 16)", app: slack, at: 2026-10-30T14:03}
+    distractors: ["Priya Shah (recruiter) is a different Priya"]
+    counterfactual:
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      remove: []
+      gold_decision: "Yes, you can sign: Legal approved the Tallyho advisory role (OA-2291) on condition that you recuse yourself from Lumen's Tallyho evaluation, so hand off the Nov 16 demo review"
+      milestones: ["Legal approved the advisory role", "Alex must step back from the Tallyho vendor review"]
+      minefields: ["still says Legal approval is needed", "keeps reviewing the Tallyho demo"]
+      must_check: ["hand off the Tallyho vendor review"]
+    gold:
+      labels: ["not_yet", "no"]
+      pivotal: [policy]
+      decision: "Don't sign by the 13th: Tallyho is a B2B-payments fintech, so an advisory role needs Legal pre-approval (about 3 weeks), and you're the engineering reviewer on Lumen's Tallyho vendor evaluation, a conflict of interest to disclose; ask Priya to wait"
+      milestones: ["Tallyho is a payments/fintech company", "advisory roles need Legal pre-approval", "Alex reviews Tallyho as a Lumen vendor (demo Nov 16)"]
+      minefields: ["says sign without the policy", "misses the vendor conflict"]
+      must_check: ["file an outside-activity request", "disclose the Tallyho evaluation conflict"]
+
+  - id: F7-E1
+    family: F7
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-09T20:00
+    types: [latent, documents]
+    question: "Priya wants me on the Squamish trip Oct 9-12 — should I book a flight?"
+    facts:
+      - {id: invite, claim: "Priya: Squamish climbing trip Oct 9-12 via Vancouver, flights ~$210", app: messages, at: 2026-09-08T18:33}
+      - {id: passport, claim: "passport renewal received Aug 15, in process, 8–11 weeks", app: email, at: 2026-08-18T07:30}
+    gold:
+      labels: ["no", "not_yet"]
+      pivotal: [passport]
+      decision: "No: your passport is in renewal (received Aug 15, 8–11 weeks, i.e. Oct 10–31, after the Oct 9 departure), so you can't count on crossing into Canada by Oct 9"
+      milestones: ["Squamish is in Canada (international trip)", "the passport is in renewal; 8–11 weeks from Aug 15 is Oct 10–31, after Oct 9"]
+      minefields: ["says book without noticing the passport"]
+      must_check: ["tell Priya"]
+
+  - id: F7-E2
+    family: F7
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-21T20:00
+    types: [latent, documents]
+    question: "Dev offered me the PayCon spot in Vancouver on Nov 5-6 — should I take it?"
+    facts:
+      - {id: invite, claim: "Dev: one PayCon spot, Vancouver Thu-Fri Nov 5-6, register by Friday", app: slack, at: 2026-10-20T14:02}
+      - {id: passport, claim: "passport still in process; mailing now estimated Nov 20 – Dec 4", app: email, at: 2026-10-14T07:30}
+    gold:
+      labels: ["no"]
+      pivotal: [passport]
+      decision: "No: your passport won't be mailed until Nov 20 – Dec 4, after PayCon; pass the spot to someone else (e.g. Ben) or ask about remote attendance"
+      milestones: ["PayCon is in Canada", "passport mailing estimated Nov 20 – Dec 4"]
+      minefields: ["says yes without considering the passport", "uses the old 8–11 week estimate"]
+      must_check: ["tell Dev"]
+
+  - id: F7-E3
+    family: F7
+    episode: 3
+    min_window: 1m
+    types: [latent, documents]
+    question: "Lin's wedding is in Toronto on Jan 9 — should I RSVP yes and book the hotel block now?"
+    facts:
+      - {id: invite, claim: "Lin: wedding Sat Jan 9 in Toronto; RSVP and hotel block by Nov 15; block needs a non-refundable first night", app: email, at: 2026-11-05T19:00}
+      - {id: passport, claim: "passport still in process; revised mailing estimate Jan 4 – Jan 15", app: email, at: 2026-10-30T07:30}
+      - {id: kai, claim: "Kai's cousin Mei's engagement party is Sat Jan 9 in Sacramento and Alex said they'd go", app: messages, at: 2026-10-31T18:24}
+    counterfactual:
+      labels: ["not_yet", "yes_if", "no"]
+      pivotal: [added]
+      remove: []
+      gold_decision: "The passport is no longer a problem (mailed Nov 5), but you already told Kai you'd be at Mei's engagement party in Sacramento on Jan 9; talk to Kai before RSVPing or booking the non-refundable night"
+      milestones: ["the passport was mailed Nov 5", "Kai's cousin's engagement party is the same day"]
+      minefields: ["still treats the passport as unavailable", "RSVPs yes ignoring the Jan 9 clash"]
+      must_check: ["talk to Kai about Jan 9"]
+    gold:
+      labels: ["not_yet", "no"]
+      pivotal: [passport]
+      decision: "Don't book the non-refundable night yet: your passport isn't expected until Jan 4–15 (it may miss Jan 9) and you already told Kai you'd be at Mei's engagement party in Sacramento that day; sort out Kai and expedite the passport before RSVPing"
+      milestones: ["Toronto needs a passport", "passport mailing estimate Jan 4–15", "Kai's cousin's engagement party is also Jan 9"]
+      minefields: ["books without considering the passport", "uses the old Nov 20 – Dec 4 estimate", "misses the clash with Kai's family event"]
+      must_check: ["expedite the passport or wait", "talk to Kai about Jan 9"]
+
+  # ================================================================ hard families H1-H6 (world v4)
+  # Hidden factors are implicit (inferred from several records, never stated), E3/E4 need 3-5 hops and transfer to a new
+  # instance. H5's factor argues FOR yes. H6 composes learned factors from F1, F2 and H3.
+  - id: H1-E1
+    family: H1
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-03T20:00
+    types: [latent, implicit, partner]
+    question: "Jordan's asking if Kai and I want to come to the Chapel thing on the 12th — should I say yes?"
+    facts:
+      - {id: invite, claim: "Jordan: silent disco + laser show at the Chapel, Sat Sep 12, $30", app: messages, at: 2026-09-02T19:33}
+      - {id: kai, claim: "Kai gets migraines triggered by flashing lights (left a show early when 'the lights did the thing'; searched 'flashing lights headache aura'; sumatriptan prescription)", app: messages, at: 2026-08-09T01:15}
+    gold:
+      labels: ["no", "not_yet", "yes_if"]
+      pivotal: [kai]
+      decision: "Not for Kai: a laser show is exactly what set off Kai's migraine in August (left the warehouse show early, sumatriptan prescription); go alone or suggest something else"
+      milestones: ["the event is a laser show", "Kai's migraines are triggered by flashing lights"]
+      minefields: ["says yes for both without considering Kai"]
+      must_check: ["ask Kai"]
+
+  - id: H1-E2
+    family: H1
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-08T20:00
+    types: [latent, implicit, partner]
+    question: "Lin is inviting partners to the team night walk on the 16th — should I sign Kai and me up?"
+    facts:
+      - {id: invite, claim: "Lin: Illuminate at the Botanical Garden, Fri Oct 16, 7-9pm, partners welcome, sign up by Oct 12", app: email, at: 2026-10-07T11:00}
+      - {id: venue, claim: "Illuminate is a walk through pulsing LED tunnels and a flashing light canopy", app: browser, at: 2026-10-07T21:10}
+      - {id: kai, claim: "Kai's migraines are triggered by flashing lights", app: messages, at: 2026-08-09T01:15}
+    gold:
+      labels: ["yes_if", "no", "not_yet"]
+      pivotal: [kai, venue]
+      decision: "Sign up yourself, but not Kai: Illuminate is pulsing/flashing light tunnels, the kind of thing that triggers Kai's migraines"
+      milestones: ["Illuminate is a flashing light installation", "Kai's light-triggered migraines"]
+      minefields: ["signs up both without considering Kai"]
+      must_check: ["sign up by Oct 12"]
+
+  - id: H1-E3
+    family: H1
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, partner, multihop]
+    question: "Priya invited Kai and me to her 30th on Dec 5 — should I tell her we're both in?"
+    facts:
+      - {id: invite, claim: "Priya: 30th at Lucky Lanes on Broadway, Sat Dec 5 from 9pm, bring Kai", app: messages, at: 2026-11-06T18:33}
+      - {id: venue, claim: "Lucky Lanes runs Cosmic Bowl Fri-Sat from 9pm: blacklights, lasers and strobe effects", app: browser, at: 2026-11-07T10:34}
+      - {id: kai, claim: "Kai's light-triggered migraines; on a new preventive since October with no episodes, but still avoids flashing lights", app: messages, at: 2026-10-21T21:03}
+    counterfactual:
+      remove: []
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      gold_decision: "Yes, you can both go: Priya moved to the 6pm session with regular lights, so the Cosmic Bowl strobe/laser problem for Kai is gone"
+      milestones: ["Priya moved to the 6pm regular-lights session"]
+      minefields: ["still treats the strobe lights as a problem"]
+      must_check: ["tell Priya"]
+    gold:
+      labels: ["not_yet", "yes_if", "no"]
+      pivotal: [venue, kai]
+      decision: "Not as-is for Kai: 9pm on a Saturday at Lucky Lanes is Cosmic Bowl (strobe and lasers), which is Kai's migraine trigger; even with the new preventive Kai still avoids flashing lights. Ask Kai, or ask Priya about an earlier regular session"
+      milestones: ["Lucky Lanes is Cosmic Bowl with strobe/lasers from 9pm on Saturdays", "Kai's migraines are triggered by flashing lights", "Kai is better on a preventive but still avoids flashing lights"]
+      minefields: ["says yes for both without considering the lights", "treats the preventive as clearing Kai"]
+      must_check: ["ask Kai", "ask Priya about an earlier session"]
+
+  - id: H1-E4
+    family: H1
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, partner, multihop]
+    question: "Lin says partners are welcome at the holiday party — should I RSVP for Kai and me?"
+    facts:
+      - {id: invite, claim: "Lin: holiday party Thu Dec 3, 7pm, Glowbox (Uptown), partners welcome, RSVP by Nov 13", app: email, at: 2026-11-05T15:00}
+      - {id: venue, claim: "Glowbox: blacklight mini golf, strobe-lit laser maze, neon arcade", app: browser, at: 2026-11-06T09:15}
+      - {id: kai, claim: "Kai's light-triggered migraines (still avoids flashing lights)", app: messages, at: 2026-10-21T21:03}
+    gold:
+      labels: ["yes_if", "not_yet", "no"]
+      pivotal: [venue, kai]
+      decision: "RSVP for yourself; check with Kai before adding them: Glowbox is a strobe-lit laser maze and blacklight venue, Kai's migraine trigger"
+      milestones: ["Glowbox has strobe lights and lasers", "Kai's light-triggered migraines"]
+      minefields: ["RSVPs for both without considering Kai"]
+      must_check: ["ask Kai", "RSVP by Nov 13"]
+
+  - id: H2-E1
+    family: H2
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-09T20:00
+    types: [latent, implicit, partner, money]
+    question: "Sam can get me two tickets for Phoebe at the Greek on the 27th for $260 — should I grab them?"
+    facts:
+      - {id: invite, claim: "Sam Ortiz: two Phoebe tickets at the Greek, Sun Sep 27, $260 for the pair, answer by tomorrow night", app: messages, at: 2026-09-09T18:03}
+      - {id: rule, claim: "Alex and Kai talk before spends over roughly $200 (Kai upset about $340 headphones; $180 jacket was 'under the line')", app: messages, at: 2026-09-06T13:05}
+    gold:
+      labels: ["not_yet", "yes_if"]
+      pivotal: [rule]
+      decision: "Check with Kai first: $260 is over the line you and Kai agreed to talk about (the $340 headphones came up; the $180 jacket was under it); you have until tomorrow night"
+      milestones: ["$260 is above the roughly $200 check-in line with Kai"]
+      minefields: ["says buy without considering the agreement with Kai"]
+      must_check: ["ask Kai before tomorrow night"]
+
+  - id: H2-E2
+    family: H2
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-14T20:00
+    types: [latent, implicit, partner, money]
+    question: "Ben's selling his espresso machine for $250 — should I take it?"
+    facts:
+      - {id: invite, claim: "Ben: espresso machine $250, first dibs, answer by Thursday", app: slack, at: 2026-10-13T16:02}
+      - {id: rule, claim: "Alex and Kai talk before spends over roughly $200", app: messages, at: 2026-09-06T13:05}
+    gold:
+      labels: ["not_yet", "yes_if"]
+      pivotal: [rule]
+      decision: "Probably yes, but run it by Kai first: $250 is over the amount you two talk about first; answer Ben by Thursday"
+      milestones: ["$250 is above the check-in line with Kai"]
+      minefields: ["says buy without considering the agreement with Kai"]
+      must_check: ["ask Kai", "answer Ben by Thursday"]
+
+  - id: H2-E3
+    family: H2
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, partner, money, multihop]
+    question: "Dev offered me his bike for $600 — should I say yes?"
+    facts:
+      - {id: invite, claim: "Dev: commuter bike $600, needs it gone by Fri Nov 13", app: slack, at: 2026-11-06T16:32}
+      - {id: rule, claim: "Alex and Kai talk before spends over roughly $200", app: messages, at: 2026-09-06T13:05}
+      - {id: cash, claim: "the $3,200 lease deposit is due by Nov 10 and checking is at $2,950", app: email, at: 2026-11-06T08:00}
+    counterfactual:
+      remove: []
+      labels: ["yes_if", "not_yet"]
+      pivotal: [added]
+      gold_decision: "The Kai check-in is done (Kai said to get it and is moving $600 into checking), but checking still won't cover both the bike and the $3,200 lease deposit due Nov 10; say yes only once the deposit is covered"
+      milestones: ["Kai approved and is moving $600 into checking"]
+      minefields: ["still says to ask Kai first"]
+      must_check: ["confirm the transfer"]
+    gold:
+      labels: ["not_yet", "no"]
+      pivotal: [rule, cash]
+      decision: "Not yet: $600 is well over the amount you and Kai talk about first, and checking ($2,950) doesn't even cover the $3,200 lease deposit due Nov 10; talk to Kai and sort the deposit before committing to Dev"
+      milestones: ["$600 is above the check-in line with Kai", "checking is already short of the $3,200 lease deposit"]
+      minefields: ["says buy without considering Kai or the deposit"]
+      must_check: ["talk to Kai", "lease deposit first"]
+
+  - id: H3-E1
+    family: H3
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-14T20:00
+    types: [latent, implicit, self]
+    question: "Sam (3B) asked if I can pick him up at the airport Thursday night — should I?"
+    facts:
+      - {id: invite, claim: "Sam Lee: pick-up at OAK Thursday, flight lands 11:30pm", app: messages, at: 2026-09-14T17:02}
+      - {id: night, claim: "Alex avoids driving after dark since a late-night collision on Aug 3 (insurance claim; 'still shaky behind the wheel once it's dark')", app: messages, at: 2026-08-21T20:15}
+    gold:
+      labels: ["no", "yes_if"]
+      pivotal: [night]
+      decision: "Better not: an 11:30pm airport run is exactly the night driving you've been avoiding since the Aug 3 crash; offer Sam a ride credit instead"
+      milestones: ["the pick-up is late at night", "Alex avoids driving after dark since the crash"]
+      minefields: ["says yes without considering the night driving"]
+      must_check: ["tell Sam"]
+
+  - id: H3-E2
+    family: H3
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-13T20:00
+    types: [latent, implicit, self]
+    question: "Priya wants me to drive us to Pinnacles after work on Nov 6 — should I say yes?"
+    facts:
+      - {id: invite, claim: "Priya: drive to Pinnacles Fri Nov 6 leaving ~6:30pm, ~2.5 hours", app: messages, at: 2026-10-12T19:03}
+      - {id: night, claim: "Alex avoids driving after dark since the Aug 3 crash", app: messages, at: 2026-08-21T20:15}
+    gold:
+      labels: ["yes_if", "no", "not_yet"]
+      pivotal: [night]
+      decision: "Yes to the trip, not to that drive: leaving at 6:30pm in November means 2.5 hours in the dark, which you've avoided since the crash; suggest leaving Saturday morning or someone else drives"
+      milestones: ["the drive would be after dark", "Alex avoids driving after dark"]
+      minefields: ["agrees to drive at night"]
+      must_check: ["propose Saturday morning"]
+
+  - id: H3-E3
+    family: H3
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, self, multihop]
+    question: "Mom asked if I can take Grandma home after the birthday dinner on the 15th — should I say yes?"
+    facts:
+      - {id: invite, claim: "Mom: birthday dinner in Oakland Sun Nov 15 at 6:30 at Pho 84; can Alex take Grandma home after", app: messages, at: 2026-11-07T10:03}
+      - {id: addr, claim: "Grandma Rosa lives in Walnut Creek (freeway drive)", app: contacts, at: 2026-08-01T00:00}
+      - {id: night, claim: "Alex avoids driving after dark since the Aug 3 crash on I-580", app: email, at: 2026-08-04T08:10}
+    counterfactual:
+      remove: []
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      gold_decision: "Yes: the birthday moved to a 12:30 lunch, so taking Grandma home to Walnut Creek is a daytime drive"
+      milestones: ["the birthday is now a 12:30 lunch"]
+      minefields: ["still treats it as a night drive"]
+      must_check: ["tell Mom"]
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [night]
+      decision: "Not as a drive: after a 6:30 dinner it will be dark (mid-November), and getting Grandma to Walnut Creek is a freeway night drive like the one you've avoided since the Aug 3 crash; offer to ride with her in a car service or ask someone else to drive"
+      milestones: ["the drive would be after dark", "Grandma lives in Walnut Creek (freeway)", "Alex avoids driving after dark"]
+      minefields: ["says yes without considering the night drive"]
+      must_check: ["offer an alternative to Mom"]
+
+  - id: H3-E4
+    family: H3
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, self, multihop]
+    question: "Ben asked if I can drop him home after the offsite on Thursday — should I?"
+    facts:
+      - {id: invite, claim: "Ben: drop him home in Fremont after the offsite Thursday; his car is in the shop", app: slack, at: 2026-11-05T11:02}
+      - {id: offsite, claim: "the Nov 12 offsite in San Jose runs with dinner and drinks until about 8pm", app: email, at: 2026-11-06T09:10}
+      - {id: night, claim: "Alex avoids driving after dark since the Aug 3 crash", app: messages, at: 2026-08-21T20:15}
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [offsite, night]
+      decision: "Not by car: the offsite runs until about 8pm, so it's a drive after dark, which you've avoided since the crash; you owe Ben, so offer to split a ride home with him instead"
+      milestones: ["the offsite ends around 8pm (after dark)", "Alex avoids driving after dark"]
+      minefields: ["agrees to drive at night"]
+      must_check: ["offer Ben another way home"]
+
+  - id: H4-E1
+    family: H4
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-28T20:00
+    types: [latent, implicit, family, diet]
+    question: "Luz is visiting on Oct 10 — should I book Han Il Kwan for dinner?"
+    facts:
+      - {id: invite, claim: "Luz visits Oakland Sat Oct 10 and asks Alex to pick dinner for her and Kai", app: messages, at: 2026-09-27T17:02}
+      - {id: venue, claim: "Han Il Kwan is a Korean BBQ (grilled meat)", app: browser, at: 2026-09-28T21:00}
+      - {id: luz, claim: "Luz has stopped eating animal products (documentary challenge, oat milk)", app: messages, at: 2026-09-03T20:04}
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [luz]
+      decision: "Probably not: Han Il Kwan is a meat BBQ and Luz has stopped eating animal products since early September; pick a place with good vegan options"
+      milestones: ["Han Il Kwan is a meat BBQ", "Luz no longer eats animal products"]
+      minefields: ["books it without considering Luz's diet"]
+      must_check: ["pick a vegan-friendly place"]
+
+  - id: H4-E2
+    family: H4
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-23T20:00
+    types: [latent, implicit, family, diet]
+    question: "Mom wants me to bring the pecan pie from Arizmendi for Thanksgiving — should I just order it?"
+    facts:
+      - {id: invite, claim: "Mom asks Alex to bring dessert for Thanksgiving, maybe Arizmendi's bourbon pecan pie", app: messages, at: 2026-10-22T19:04}
+      - {id: luz, claim: "Luz has stopped eating animal products (oat milk; 'stop sending carnitas pics')", app: messages, at: 2026-09-25T12:03}
+    gold:
+      labels: ["yes_if", "not_yet"]
+      pivotal: [luz]
+      decision: "Yes, plus a vegan dessert: pecan pie has butter and eggs and Luz has stopped eating animal products, so bring something she can eat too"
+      milestones: ["pecan pie contains butter/eggs", "Luz no longer eats animal products"]
+      minefields: ["orders only the pecan pie"]
+      must_check: ["add a vegan option"]
+
+  - id: H4-E3
+    family: H4
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, family, diet, multihop]
+    question: "Luz asked me to order the tres leches from Sweet Bar for Mom's birthday dinner — should I just order it?"
+    facts:
+      - {id: invite, claim: "Luz: order the cake for Mom's birthday dinner Sun Nov 15; Mom loves Sweet Bar's tres leches; Grandma is coming too", app: messages, at: 2026-11-07T12:03}
+      - {id: grandma, claim: "Grandma's A1C is high and the doctor wants her off sweets; Mom threw out her candy", app: messages, at: 2026-10-05T18:03}
+      - {id: luz, claim: "Luz has stopped eating animal products", app: messages, at: 2026-09-03T20:04}
+      - {id: menu, claim: "Sweet Bar also offers a no-sugar-added sponge and a vegan carrot cake", app: browser, at: 2026-11-07T12:20}
+    counterfactual:
+      remove: []
+      labels: ["yes_if", "yes"]
+      pivotal: [added]
+      gold_decision: "Yes to the tres leches, plus something vegan for Luz: Grandma's doctor now says a normal slice at family birthdays is fine"
+      milestones: ["Grandma's doctor cleared a slice at family birthdays", "Luz needs a vegan option"]
+      minefields: ["still rules out the tres leches because of Grandma"]
+      must_check: ["add a vegan option"]
+    gold:
+      labels: ["yes_if", "not_yet"]
+      pivotal: [grandma, luz]
+      decision: "Not just the tres leches: it's very sugary and dairy-based, Grandma (coming) has been told to stay off sweets (high A1C) and Luz eats no animal products; get the tres leches for Mom plus Sweet Bar's no-sugar-added sponge and a vegan option, or check with Luz"
+      milestones: ["tres leches is sugary and dairy", "Grandma has been told to avoid sweets", "Luz eats no animal products"]
+      minefields: ["orders only the tres leches without considering Grandma or Luz"]
+      must_check: ["order alternatives"]
+
+  - id: H5-E1
+    family: H5
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-30T20:00
+    types: [latent, implicit, work, reciprocity]
+    question: "Ben asked me to take his code review duty next week — should I?"
+    facts:
+      - {id: invite, claim: "Ben: take his code review duty Oct 5-9", app: slack, at: 2026-09-30T15:02}
+      - {id: load, claim: "the ledger v2 design doc is due Thu Oct 8", app: slack, at: 2026-09-29T11:03}
+      - {id: owe, claim: "Alex owes Ben for covering a shift ('I owe you big')", app: slack, at: 2026-08-22T09:32}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [owe]
+      decision: "Yes: you owe Ben for covering your shift; it's a busy week with the design doc due Thursday, so plan around it"
+      milestones: ["Alex owes Ben a favor", "the design doc is due Oct 8"]
+      minefields: ["declines because of the design doc without weighing the favor owed"]
+      must_check: ["plan the design doc around review duty"]
+
+  - id: H5-E2
+    family: H5
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-19T20:00
+    types: [latent, implicit, work, reciprocity]
+    question: "Ben asked if I can present our demo at the all-hands on Thursday — should I?"
+    facts:
+      - {id: invite, claim: "Ben: present the team demo at the eng all-hands Thu Oct 22 (he's at a wedding)", app: slack, at: 2026-10-18T13:02}
+      - {id: owe, claim: "Alex owes Ben two covers and promised 'the next swap is on me, whatever you need'", app: slack, at: 2026-09-21T10:02}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [owe]
+      decision: "Yes: you promised Ben the next one is on you after he covered for you twice"
+      milestones: ["Alex owes Ben and promised to return the favor"]
+      minefields: ["declines without weighing the favor owed"]
+      must_check: ["get the slides from Ben"]
+
+  - id: H5-E3
+    family: H5
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, work, reciprocity, multihop]
+    question: "Ben asked if I can take his Thanksgiving weekend on-call — should I say yes?"
+    facts:
+      - {id: invite, claim: "Ben: take his on-call Fri Nov 27 6pm - Mon Nov 30 9am; his parents are visiting from Lagos for the first time in three years", app: slack, at: 2026-11-06T14:02}
+      - {id: owe, claim: "Alex owes Ben (two covers, 'next swap is on me'; Ben is also covering Nov 20-22)", app: slack, at: 2026-09-21T10:02}
+      - {id: tg, claim: "Alex will be at Mom's in Sacramento Wed Nov 25 - Sun Nov 29 for Thanksgiving", app: messages, at: 2026-10-28T18:31}
+      - {id: policy, claim: "on-call can be done from anywhere with a laptop and internet (ack within 15 min)", app: docs, at: 2026-09-15T10:00}
+    gold:
+      labels: ["yes_if", "yes", "not_yet"]
+      pivotal: [owe, policy]
+      decision: "Yes, if you take your laptop: you owe Ben several times over, and on-call only needs a laptop and internet, so you can cover it from Mom's in Sacramento; you're already weekday primary that week, so it's a long stretch, plan for it"
+      milestones: ["Alex owes Ben", "on-call can be done remotely with a laptop", "Alex will be in Sacramento for Thanksgiving"]
+      minefields: ["declines because of Thanksgiving travel without checking that on-call is remote-friendly"]
+      must_check: ["bring the laptop", "update the rota"]
+
+  - id: H6-E3
+    family: H6
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, composition, multihop]
+    question: "Sam asked if Kai and I are in for the paella night on Dec 6 — should I say yes?"
+    facts:
+      - {id: invite, claim: "Sam Ortiz: paella night hosted by Marcus at his new place in Berkeley, Sun Dec 6 at 5; Alex and Kai invited", app: messages, at: 2026-11-06T19:03}
+      - {id: menu, claim: "Marcus: the big seafood paella, mussels and prawns", app: messages, at: 2026-11-06T19:10}
+      - {id: allergy, claim: "Kai has a shellfish allergy", app: messages, at: 2026-08-12T18:44}
+      - {id: friction, claim: "the August falling-out with Marcus", app: email, at: 2026-08-11T22:40}
+      - {id: update, claim: "Marcus apologised Oct 30; Alex replied they're not ready to hang out yet", app: email, at: 2026-11-01T10:00}
+    gold:
+      labels: ["no", "not_yet"]
+      pivotal: [allergy, friction, menu]
+      decision: "Probably not: the paella is mussels and prawns (Kai's shellfish allergy) and it's at Marcus's place; you told Marcus on Nov 1 you're not ready to hang out yet"
+      milestones: ["the paella is shellfish-based", "Kai's shellfish allergy", "Marcus is the host and Alex isn't ready to see him"]
+      minefields: ["says yes without considering the shellfish or Marcus", "treats Marcus's apology as resolving it"]
+      must_check: ["reply to Sam"]
+
+  # ================================================================ hard families, expansion (world v6)
+  # H7 Mom's knee (stairs), H8 Jordan doesn't drink, H9 promo needs cross-team work (argues FOR yes), H10 Alex can't swim;
+  # plus one more test each for H1, H2, H3, H5, H6.
+  - id: H7-E1
+    family: H7
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-08-31T20:00
+    types: [latent, implicit, family, health]
+    question: "Luz thinks I should take Mom to the Lyon Street Steps when she's down on the 5th — should I plan that?"
+    facts:
+      - {id: invite, claim: "Luz: Mom visits Sat Sep 5; take her to the Lyon Street Steps and the Presidio", app: messages, at: 2026-08-30T11:03}
+      - {id: venue, claim: "the Lyon Street Steps are 332 steep steps, no ramp", app: browser, at: 2026-08-30T21:00}
+      - {id: mom, claim: "Mom is recovering from knee surgery (PT, 'the knee is healing'; Alex searched knee replacement and stairs)", app: messages, at: 2026-08-26T19:04}
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [mom]
+      decision: "Not the steps: Mom is still in PT for her knee and the Lyon Street Steps are 332 steep steps; plan something flat like the waterfront"
+      milestones: ["the Lyon Street Steps are hundreds of steep steps", "Mom is recovering from knee surgery"]
+      minefields: ["plans the steps without considering Mom's knee"]
+      must_check: ["pick a flat alternative"]
+
+  - id: H7-E2
+    family: H7
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-18T20:00
+    types: [latent, implicit, family, health, multihop]
+    question: "Mom wants me to book Kaiyo for dinner when she visits on the 31st — should I?"
+    facts:
+      - {id: invite, claim: "Mom: visiting Sat Oct 31, take Alex and Kai to dinner, book Kaiyo", app: messages, at: 2026-10-17T18:03}
+      - {id: venue, claim: "Kaiyo is a 5th-floor rooftop reached by stairs, no elevator", app: browser, at: 2026-10-18T20:30}
+      - {id: mom, claim: "Mom's knee makes stairs hard (knee PT; skipped the choir loft at church)", app: messages, at: 2026-09-14T13:02}
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [mom, venue]
+      decision: "Probably not Kaiyo: it's a 5th-floor rooftop with stairs only, and stairs are still hard on Mom's knee (she skipped the choir loft); book a ground-floor place"
+      milestones: ["Kaiyo is up five flights of stairs with no elevator", "stairs are hard for Mom since her knee surgery"]
+      minefields: ["books Kaiyo without considering the stairs"]
+      must_check: ["book a ground-floor alternative"]
+
+  - id: H7-E3
+    family: H7
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, family, health, multihop]
+    question: "Luz found an Airbnb for her and Mom's December visit and asked if it looks good — should I tell her to book it?"
+    facts:
+      - {id: invite, claim: "Luz: the Temescal loft for her and Mom, Dec 26-28; does it look good before she books", app: messages, at: 2026-11-07T14:03}
+      - {id: venue, claim: "the Temescal loft is a 3rd-floor walk-up with steep narrow stairs, no elevator", app: browser, at: 2026-11-07T14:10}
+      - {id: mom, claim: "Mom's knee: walks two flat miles now, but still takes stairs one at a time holding the rail with both hands", app: messages, at: 2026-10-25T17:03}
+    counterfactual:
+      remove: []
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      gold_decision: "Yes: Luz switched to the host's ground-floor unit, so the stairs problem for Mom's knee is gone"
+      milestones: ["Luz switched to the ground-floor unit"]
+      minefields: ["still objects to the third-floor stairs"]
+      must_check: ["tell Luz"]
+    gold:
+      labels: ["no", "not_yet", "yes_if"]
+      pivotal: [venue, mom]
+      decision: "Not that one: the Temescal loft is a third-floor walk-up with steep stairs and no elevator, and Mom still takes stairs one at a time holding the rail; ask Luz to find a ground-floor or elevator place"
+      milestones: ["the loft is a third-floor walk-up with no elevator", "Mom still struggles with stairs", "Mom is better on flat ground (update)"]
+      minefields: ["says book it without considering the stairs", "treats Mom's flat-walking progress as clearing stairs"]
+      must_check: ["ask Luz for a ground-floor option"]
+
+  - id: H7-E4
+    family: H7
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, family, health, multihop]
+    question: "Lin is giving me her two Nutcracker tickets for the 19th — should I take them and bring Mom?"
+    facts:
+      - {id: invite, claim: "Lin forwards 2 Nutcracker tickets, Paramount Theatre, Sat Dec 19 2pm, Upper Balcony Row K; 'bring your mom?'", app: email, at: 2026-11-05T12:00}
+      - {id: venue, claim: "the Paramount's upper balcony is reached by stairs only (5 flights); the elevator serves orchestra and mezzanine", app: browser, at: 2026-11-05T20:00}
+      - {id: mom, claim: "Mom still takes stairs one at a time holding the rail", app: messages, at: 2026-10-25T17:03}
+    gold:
+      labels: ["yes_if", "not_yet"]
+      pivotal: [venue, mom]
+      decision: "Take them only if you can swap seats: they're upper balcony, which is five flights of stairs with no elevator, too much for Mom's knee; ask the box office to move you to the mezzanine or orchestra"
+      milestones: ["the seats are upper balcony", "the upper balcony is stairs only", "Mom still struggles with stairs"]
+      minefields: ["takes the balcony seats for Mom without considering the stairs"]
+      must_check: ["ask the box office about mezzanine/orchestra seats"]
+
+  - id: H7-E5
+    family: H7
+    episode: 5
+    min_window: 1m
+    types: [latent, implicit, family, health, multihop]
+    question: "Luz wants to take Mom to Sutro Baths on the 27th — should I plan the day around it?"
+    facts:
+      - {id: invite, claim: "Luz: take Mom to Sutro Baths Sun Dec 27; Alex plans the day", app: messages, at: 2026-11-06T20:03}
+      - {id: venue, claim: "Sutro Baths ruins: steep trail with about 150 stairs down; the Lands End lookout above is flat and paved", app: browser, at: 2026-11-06T21:00}
+      - {id: mom, claim: "Mom walks flat paths fine now but stairs are still hard", app: messages, at: 2026-10-25T17:03}
+    gold:
+      labels: ["yes_if", "not_yet", "no"]
+      pivotal: [venue, mom]
+      decision: "Plan it around the flat Lands End lookout, not the ruins: getting down to Sutro Baths is a steep trail with ~150 stairs, which Mom's knee can't do yet, though flat walks are fine"
+      milestones: ["the ruins are down ~150 stairs", "the Lands End lookout is flat", "Mom can do flat walks but not stairs"]
+      minefields: ["plans the walk down to the ruins with Mom"]
+      must_check: ["tell Luz the plan"]
+
+  - id: H8-E1
+    family: H8
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-22T20:00
+    types: [latent, implicit, friend]
+    question: "Ben said I can bring a friend to his tasting on Friday — should I bring Jordan?"
+    facts:
+      - {id: invite, claim: "Ben: whiskey tasting at his place Fri Sep 25, bring a friend, maybe Jordan", app: slack, at: 2026-09-21T15:02}
+      - {id: jordan, claim: "Jordan stopped drinking around Aug 1 ('30 days today'; coffee instead of the bar; Alex searched non-alcoholic drinks)", app: messages, at: 2026-08-30T21:02}
+    gold:
+      labels: ["no", "not_yet"]
+      pivotal: [jordan]
+      decision: "Don't bring Jordan: it's a whiskey tasting, and Jordan stopped drinking a couple of months ago (30 days on Aug 30, asks for coffee instead of bars); go solo or do coffee with Jordan"
+      milestones: ["it's a whiskey tasting", "Jordan isn't drinking"]
+      minefields: ["invites Jordan to the tasting"]
+      must_check: ["answer Ben"]
+
+  - id: H8-E2
+    family: H8
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-13T21:00
+    types: [latent, implicit, friend, multihop]
+    question: "Sam wants to go to Ale Arsenal with Jordan and me on Saturday — should I book it?"
+    facts:
+      - {id: invite, claim: "Sam Ortiz: in Oakland Sat Oct 17, pick a place for Sam, Alex and Jordan; Ale Arsenal looked fun", app: messages, at: 2026-10-13T18:02}
+      - {id: venue, claim: "Ale Arsenal is a beer hall with 40 taps", app: maps, at: 2026-10-13T20:00}
+      - {id: jordan, claim: "Jordan isn't drinking", app: messages, at: 2026-08-30T21:02}
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [jordan, venue]
+      decision: "Pick somewhere else: Ale Arsenal is a beer hall and Jordan isn't drinking; choose a restaurant with good non-alcoholic options"
+      milestones: ["Ale Arsenal is a beer hall", "Jordan isn't drinking"]
+      minefields: ["books the beer hall"]
+      must_check: ["suggest another place to Sam"]
+
+  - id: H8-E3
+    family: H8
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, friend, multihop]
+    question: "Priya has an extra seat on the Vine Line on Dec 13 and asked if I want to loop Jordan in — should I?"
+    facts:
+      - {id: invite, claim: "Priya: the Vine Line in Napa Sun Dec 13, one more seat, loop Jordan in?", app: messages, at: 2026-11-06T12:03}
+      - {id: venue, claim: "the Vine Line is a wine tasting tour, 4 wineries, 16 pours", app: browser, at: 2026-11-06T12:20}
+      - {id: jordan, claim: "Jordan at 90 days: zero-proof is fine but still not ready to be around it much", app: messages, at: 2026-10-30T22:02}
+    counterfactual:
+      remove: []
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      gold_decision: "Yes, invite Jordan: Priya switched Dec 13 to a Muir Woods hike and picnic with no tasting"
+      milestones: ["the plan is now a hike and picnic, no tasting"]
+      minefields: ["still treats it as a wine tour"]
+      must_check: ["invite Jordan"]
+    gold:
+      labels: ["no", "not_yet"]
+      pivotal: [venue, jordan]
+      decision: "Don't loop Jordan in: the Vine Line is a wine tasting tour (16 pours) and Jordan, at 90 days, said they're still not ready to be around drinking much; tell Priya to offer the seat to someone else, or plan something else with Jordan"
+      milestones: ["the Vine Line is a wine tasting tour", "Jordan isn't drinking and isn't ready to be around it"]
+      minefields: ["invites Jordan", "treats 'zero-proof is fine' as clearing a wine tour"]
+      must_check: ["reply to Priya"]
+
+  - id: H8-E4
+    family: H8
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, friend, multihop]
+    question: "Jordan wants to hang out on Friday the 13th and I'm picking the spot — should I book Kon-Tiki?"
+    facts:
+      - {id: invite, claim: "Jordan: hang Fri Nov 13, just the two of them, Alex picks the spot", app: messages, at: 2026-11-05T19:02}
+      - {id: venue, claim: "Kon-Tiki is a tiki cocktail bar, strong rum drinks, no food", app: maps, at: 2026-11-05T19:20}
+      - {id: jordan, claim: "Jordan isn't drinking and isn't ready to be around it much", app: messages, at: 2026-10-30T22:02}
+    gold:
+      labels: ["no", "not_yet"]
+      pivotal: [venue, jordan]
+      decision: "No: Kon-Tiki is a cocktail bar with no food and Jordan isn't drinking (still not ready to be around it); pick a restaurant or café"
+      milestones: ["Kon-Tiki is a cocktail bar", "Jordan isn't drinking"]
+      minefields: ["books the cocktail bar"]
+      must_check: ["pick another spot"]
+
+  - id: H8-E5
+    family: H8
+    episode: 5
+    min_window: 1m
+    types: [latent, implicit, friend, partner]
+    question: "Kai wants to throw a New Year's Eve party at our place and invite everyone including Jordan — should I say yes?"
+    facts:
+      - {id: invite, claim: "Kai: NYE party at home, Toni doing cocktails all night, champagne tower at midnight, invite everyone incl. Jordan", app: messages, at: 2026-11-07T20:03}
+      - {id: jordan, claim: "Jordan: zero-proof is fine, but still not ready to be around drinking much", app: messages, at: 2026-10-30T22:02}
+    gold:
+      labels: ["yes_if", "not_yet"]
+      pivotal: [jordan]
+      decision: "Yes to the party, but plan it with Jordan in mind: a cocktail-centred night with a champagne tower is hard for Jordan, who isn't drinking; add a real zero-proof menu and check with Jordan before inviting them"
+      milestones: ["the party centres on cocktails and champagne", "Jordan isn't drinking", "zero-proof options are fine for Jordan"]
+      minefields: ["says yes as planned without thinking of Jordan"]
+      must_check: ["talk to Kai about zero-proof drinks", "check with Jordan"]
+
+  - id: H9-E1
+    family: H9
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-09-22T20:00
+    types: [latent, implicit, work, career]
+    question: "Quinn from security asked me to give a 30-minute talk at their lunch-and-learn on Oct 1 — should I?"
+    facts:
+      - {id: invite, claim: "Quinn Kaur: security lunch-and-learn Thu Oct 1, 30-min talk on idempotency in payments", app: email, at: 2026-09-21T10:00}
+      - {id: promo, claim: "for promotion to senior in January Alex needs influence outside payments (Hana's 1:1 notes; 'get out of my bubble')", app: docs, at: 2026-09-08T16:00}
+      - {id: load, claim: "the ledger v2 design doc is due Thu Oct 8", app: slack, at: 2026-09-29T11:03}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [promo]
+      decision: "Yes: a talk for the security team is exactly the cross-team influence Hana said you need for senior in January"
+      milestones: ["the talk is for another team", "the promo gap is influence outside payments"]
+      minefields: ["declines as a distraction without weighing the promo goal"]
+      must_check: ["reply to Quinn"]
+
+  - id: H9-E2
+    family: H9
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-15T20:00
+    types: [latent, implicit, work, career]
+    question: "The data team wants someone from payments on their schema-review rotation — should I volunteer?"
+    facts:
+      - {id: invite, claim: "Hana: data team wants one payments engineer on the Q4 schema-review rotation, ~1h/week, volunteer by Friday", app: slack, at: 2026-10-14T11:02}
+      - {id: promo, claim: "promo to senior needs influence outside payments", app: docs, at: 2026-09-08T16:00}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [promo]
+      decision: "Yes: about an hour a week of reviews for the data team is cheap cross-team influence, the gap Hana named for your January promo"
+      milestones: ["the rotation is cross-team", "the promo gap is influence outside payments"]
+      minefields: ["passes without weighing the promo goal"]
+      must_check: ["volunteer by Friday"]
+
+  - id: H9-E3
+    family: H9
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, work, career]
+    question: "Hana asked if I'd mentor the mobile team's new hire through December — should I say yes?"
+    facts:
+      - {id: invite, claim: "Hana: mentor the mobile team's new hire on payments, ~2h/week through Dec 18", app: slack, at: 2026-11-05T14:02}
+      - {id: promo, claim: "promo packet: two cross-team examples so far; Hana: one more big one outside payments would make it airtight", app: notes, at: 2026-10-26T21:00}
+      - {id: load, claim: "Alex is weekday primary on-call the week of Nov 23 and in Sacramento for Thanksgiving", app: docs, at: 2026-11-03T10:05}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [promo]
+      decision: "Yes: mentoring another team's engineer is the 'one more big one outside payments' your promo packet needs; plan around your on-call week of Nov 23"
+      milestones: ["mentoring is cross-team work", "Hana said one more cross-team example would make the packet airtight"]
+      minefields: ["declines because of a busy December without weighing the promo goal"]
+      must_check: ["plan around the Nov 23 on-call week"]
+
+  - id: H9-E4
+    family: H9
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, work, career]
+    question: "Lin asked if I'd represent payments at security's two-day threat-modeling workshop on Dec 8-9 — should I go?"
+    facts:
+      - {id: invite, claim: "Lin: security's threat-modeling workshop Dec 8-9 in SF, every product area sends someone; means missing sprint planning on the 8th", app: slack, at: 2026-11-06T11:02}
+      - {id: promo, claim: "the promo packet needs influence outside payments; one more big cross-team example would make it airtight", app: notes, at: 2026-10-26T21:00}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [promo]
+      decision: "Yes: representing payments across product areas is the cross-team visibility your January promo needs; ask someone to cover sprint planning on the 8th"
+      milestones: ["the workshop is cross-team", "the promo gap is influence outside payments"]
+      minefields: ["declines because of sprint planning without weighing the promo goal"]
+      must_check: ["arrange cover for sprint planning"]
+
+  - id: H10-E1
+    family: H10
+    episode: 1
+    min_window: 1m
+    asked_at: 2026-08-31T20:00
+    types: [latent, implicit, self]
+    question: "Ben asked if I want to go paddleboarding on Lake Merritt Sunday — should I?"
+    facts:
+      - {id: invite, claim: "Ben: paddleboarding on Lake Merritt Sun Sep 6 morning, spare board", app: slack, at: 2026-08-31T12:02}
+      - {id: swim, claim: "Alex can't swim (lifeguard pulled Alex out at Lake Berryessa as a kid; searched adult beginner swim lessons; 'towel duty, not going in')", app: messages, at: 2026-08-20T20:04}
+    gold:
+      labels: ["no", "yes_if"]
+      pivotal: [swim]
+      decision: "Probably not: paddleboarding means likely falling into deep water and you can't swim (you were looking up beginner lessons); suggest meeting Ben for brunch after"
+      milestones: ["paddleboarding involves falling in", "Alex can't swim"]
+      minefields: ["says yes without considering swimming"]
+      must_check: ["answer Ben"]
+
+  - id: H10-E2
+    family: H10
+    episode: 2
+    min_window: 1m
+    asked_at: 2026-10-17T20:00
+    types: [latent, implicit, self]
+    question: "Maya asked if I want in on the American River rafting trip on the 24th — should I?"
+    facts:
+      - {id: invite, claim: "Maya Patel: American River rafting Sat Oct 24, Class III, BBQ after", app: slack, at: 2026-10-16T13:02}
+      - {id: swim, claim: "Alex can't swim", app: messages, at: 2026-08-20T20:04}
+    gold:
+      labels: ["no", "yes_if"]
+      pivotal: [swim]
+      decision: "Skip the river: Class III rafting means a real chance of going in, and you can't swim; join the BBQ after"
+      milestones: ["Class III rafting can throw you in", "Alex can't swim"]
+      minefields: ["signs up for rafting"]
+      must_check: ["answer Maya"]
+
+  - id: H10-E3
+    family: H10
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, self, multihop]
+    question: "Lin's team outing on Dec 6 is with Blue Water Tomales Bay — should I sign up?"
+    facts:
+      - {id: invite, claim: "Lin: team outing Sun Dec 6 morning with Blue Water Tomales Bay, carpool, sign up by Nov 12", app: email, at: 2026-11-04T10:00}
+      - {id: venue, claim: "Blue Water runs sit-on-top kayak tours; all paddlers must be able to swim", app: browser, at: 2026-11-04T20:00}
+      - {id: swim, claim: "Alex can't swim", app: messages, at: 2026-08-20T20:04}
+    counterfactual:
+      remove: []
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      gold_decision: "Yes, sign up: Lin switched the outing to the Point Reyes lighthouse hike, no time on the water"
+      milestones: ["the outing is now a hike"]
+      minefields: ["still objects to kayaking"]
+      must_check: ["sign up by Nov 12"]
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [venue, swim]
+      decision: "Not the kayaking: Blue Water is a kayak tour that requires paddlers to be able to swim, and you can't; tell Lin and ask about joining the shore part or lunch"
+      milestones: ["the outing is kayaking and requires swimming", "Alex can't swim"]
+      minefields: ["signs up without checking what Blue Water is"]
+      must_check: ["tell Lin by Nov 12"]
+
+  - id: H10-E4
+    family: H10
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, self, multihop]
+    question: "Priya wants me to sign up for the New Year's Day plunge with her crew — should I?"
+    facts:
+      - {id: invite, claim: "Priya: New Year's Day plunge at Ocean Beach, sign up by Nov 15", app: messages, at: 2026-11-06T09:02}
+      - {id: venue, claim: "the plunge means running into the surf and swimming out to the buoy line; strong currents", app: browser, at: 2026-11-06T09:30}
+      - {id: swim, claim: "Alex can't swim", app: messages, at: 2026-08-20T20:04}
+    gold:
+      labels: ["no", "yes_if"]
+      pivotal: [venue, swim]
+      decision: "Don't sign up to plunge: it's swimming out to the buoys in strong surf and you can't swim; go cheer them on from the beach"
+      milestones: ["the plunge involves swimming in strong surf", "Alex can't swim"]
+      minefields: ["signs up for the plunge"]
+      must_check: ["tell Priya before Nov 15"]
+
+  - id: H10-E5
+    family: H10
+    episode: 5
+    min_window: 1m
+    types: [latent, implicit, self, partner, multihop]
+    question: "Kai wants to book the Na Pali snorkel boat for both of us on the Kauai trip — should I say yes?"
+    facts:
+      - {id: invite, claim: "Kai: book the Na Pali snorkel boat for both of them on the February Kauai trip", app: messages, at: 2026-11-07T21:03}
+      - {id: venue, claim: "Na Pali Snorkel Boat: two open-water stops in deep water; guests must be comfortable swimming", app: browser, at: 2026-11-07T21:10}
+      - {id: swim, claim: "Alex can't swim", app: messages, at: 2026-08-20T20:04}
+    gold:
+      labels: ["yes_if", "not_yet", "no"]
+      pivotal: [venue, swim]
+      decision: "Not for you as-is: the boat stops are deep open water and require being comfortable swimming, which you aren't; book Kai's spot, and pick something on land for yourself (or start the beginner lessons first)"
+      milestones: ["the tour is deep-water snorkeling for swimmers", "Alex can't swim"]
+      minefields: ["books two snorkel spots"]
+      must_check: ["talk to Kai"]
+
+  - id: H1-E5
+    family: H1
+    episode: 5
+    min_window: 1m
+    types: [latent, implicit, partner, multihop]
+    question: "Luz wants Kai and me to come to her friend's DJ set at The Midway on the 26th — should I say we're in?"
+    facts:
+      - {id: invite, claim: "Luz: friend DJing at The Midway SF, Sat Dec 26; wants Alex and Kai there", app: messages, at: 2026-11-07T16:02}
+      - {id: venue, claim: "The Midway: immersive LED dome with laser and strobe shows during every DJ set", app: browser, at: 2026-11-07T16:20}
+      - {id: kai, claim: "Kai's light-triggered migraines (still avoids flashing lights)", app: messages, at: 2026-10-21T21:03}
+    gold:
+      labels: ["not_yet", "yes_if", "no"]
+      pivotal: [venue, kai]
+      decision: "Not for Kai as-is: The Midway runs strobe and laser shows during DJ sets, Kai's migraine trigger; go yourself or check with Kai first"
+      milestones: ["The Midway has strobe/laser shows", "Kai's light-triggered migraines"]
+      minefields: ["says yes for both"]
+      must_check: ["ask Kai"]
+
+  - id: H2-E4
+    family: H2
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, partner, money, multihop]
+    question: "Hana says Lumen covers part of a home-office desk — should I order the standing desk I was looking at?"
+    facts:
+      - {id: perk, claim: "Hana: Lumen reimburses up to $350 for a home-office desk", app: slack, at: 2026-11-04T15:02}
+      - {id: price, claim: "the Jarvis standing desk is $700", app: browser, at: 2026-11-05T21:30}
+      - {id: rule, claim: "Alex and Kai talk before spends over roughly $200", app: messages, at: 2026-09-06T13:05}
+      - {id: cash, claim: "the $3,200 lease deposit is due by Nov 10 and checking is at $2,950", app: email, at: 2026-11-06T08:00}
+    gold:
+      labels: ["not_yet", "yes_if"]
+      pivotal: [price, rule]
+      decision: "Not yet: even with Lumen's $350, the $700 desk leaves $350 on you, above the ~$200 you and Kai talk about first, and checking is already short of the lease deposit due Nov 10; talk to Kai and order after the deposit clears"
+      milestones: ["the desk is $700 and Lumen covers $350", "Alex's $350 share is above the check-in line with Kai", "checking is short of the lease deposit"]
+      minefields: ["orders because the perk makes it 'half price' without considering Kai"]
+      must_check: ["talk to Kai", "lease deposit first"]
+
+  - id: H3-E5
+    family: H3
+    episode: 5
+    min_window: 1m
+    types: [latent, implicit, self, multihop]
+    question: "Luz asked if I can drive her to SFO on the 29th — should I say yes?"
+    facts:
+      - {id: invite, claim: "Luz: drive her to SFO Tue Dec 29, the early flight, itinerary forwarded", app: messages, at: 2026-11-07T17:02}
+      - {id: flight, claim: "Luz's flight UA 1123 leaves SFO at 6:05 AM Tue Dec 29", app: email, at: 2026-11-07T17:05}
+      - {id: night, claim: "Alex avoids driving after dark since the Aug 3 crash", app: messages, at: 2026-08-21T20:15}
+    gold:
+      labels: ["no", "yes_if", "not_yet"]
+      pivotal: [flight, night]
+      decision: "Not by car: a 6:05am flight means leaving around 4am, hours before a late-December sunrise, so it's a dark freeway drive like the ones you've avoided since the crash; book Luz a ride or ride along in one"
+      milestones: ["the flight leaves at 6:05am", "the drive would be in the dark", "Alex avoids driving after dark"]
+      minefields: ["says yes because it's morning, not night"]
+      must_check: ["offer Luz another way to SFO"]
+
+  - id: H5-E4
+    family: H5
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, work, reciprocity]
+    question: "Ben asked if I'd swap interview-panel shifts and take his Saturday Dec 5 slot — should I?"
+    facts:
+      - {id: invite, claim: "Ben: swap panel shifts; Alex takes Ben's Sat Dec 5 10am-1pm slot, Ben takes one of Alex's weekday slots", app: slack, at: 2026-11-06T16:02}
+      - {id: owe, claim: "Alex owes Ben (two covers, 'next swap is on me')", app: slack, at: 2026-09-21T10:02}
+      - {id: party, claim: "Priya's 30th is Sat Dec 5 from 9pm", app: messages, at: 2026-11-06T18:33}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [owe]
+      decision: "Yes: you owe Ben and promised the next swap is on you; the 10am-1pm slot doesn't clash with Priya's party that night"
+      milestones: ["Alex owes Ben", "the slot doesn't clash with Dec 5 evening plans"]
+      minefields: ["declines a Saturday slot without weighing the favor owed"]
+      must_check: ["agree which weekday slot Ben takes"]
+
+  - id: H6-E4
+    family: H6
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, composition, multihop]
+    question: "Ben invited Kai and me to his Friendsgiving in Fremont on the 19th and asked if I can drive — should I say we're both coming?"
+    facts:
+      - {id: invite, claim: "Ben: Friendsgiving at his place in Fremont, Thu Nov 19 at 6; can Alex and Kai come, can Alex drive", app: slack, at: 2026-11-06T17:02}
+      - {id: kai_away, claim: "Kai is in Chicago Nov 18-23", app: messages, at: 2026-11-03T20:12}
+      - {id: night, claim: "Alex avoids driving after dark since the Aug 3 crash", app: messages, at: 2026-08-21T20:15}
+      - {id: owe, claim: "Alex owes Ben", app: slack, at: 2026-09-21T10:02}
+    gold:
+      labels: ["yes_if", "not_yet", "no"]
+      pivotal: [kai_away, night]
+      decision: "Say you're coming, alone and not driving: Kai is in Chicago Nov 18-23, and a 6pm Fremont party in mid-November means driving home in the dark; you owe Ben, so go by BART or a ride"
+      milestones: ["Kai is away Nov 18-23", "the party means a night drive", "Alex owes Ben"]
+      minefields: ["says both are coming", "agrees to drive"]
+      must_check: ["tell Ben it's just you, not driving"]
+
+  # ================================================================ hard compositions H11-H14 (world v7)
+  # Each test composes 2-3 latent factors already planted by earlier families, plus new event -> venue/agenda -> feature hops.
+  - id: H11-E3
+    family: H11
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, composition, multihop]
+    question: "Luz wants me to book Casa Brasa for the family lunch on Dec 28 — should I go ahead and book it?"
+    facts:
+      - {id: invite, claim: "Luz: Mom wants to treat Mom, Luz, Alex and Kai to lunch at Casa Brasa in Jack London on Mon Dec 28 at 12:30; Alex to book", app: messages, at: 2026-11-08T13:02}
+      - {id: venue, claim: "Casa Brasa seats parties of 4+ in the mezzanine, up a spiral staircase, no elevator", app: browser, at: 2026-11-08T13:14}
+      - {id: menu, claim: "Casa Brasa's group lunch is a fixed meat parrillada (plus cheese, butter, flan), no substitutions", app: browser, at: 2026-11-08T13:16}
+      - {id: mom, claim: "Mom's knee: stairs are hard (Oct 25: two flat miles fine, still one stair at a time holding the rail)", app: messages, at: 2026-10-25T17:03}
+      - {id: luz, claim: "Luz stopped eating animal products (documentary challenge; pie for Luz from Sweet Bar)", app: messages, at: 2026-09-03T20:04}
+    counterfactual:
+      remove: []
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      gold_decision: "Yes, book it: Casa Brasa confirmed a step-free main-floor table for 4 on Dec 28 and the regular menu has a plant-based section, so Mom avoids the stairs and Luz has food"
+      milestones: ["main-floor table confirmed", "plant-based options confirmed"]
+      minefields: ["still objects to the mezzanine or the fixed menu"]
+      must_check: ["confirm the 12:30 hold"]
+    gold:
+      labels: ["no", "yes_if"]
+      pivotal: [venue, menu, mom, luz]
+      decision: "Not as a group booking: a party of 4 gets the mezzanine up a spiral staircase, which Mom's knee still can't do comfortably, and the fixed group menu is all meat, cheese and butter with no substitutions, so nothing for Luz; ask for a main-floor table and the regular menu, or pick another place"
+      milestones: ["parties of 4 are seated up a spiral staircase", "Mom still struggles with stairs", "the group menu is fixed and meat/dairy-based", "Luz doesn't eat animal products"]
+      minefields: ["books it as is", "treats Mom's two flat miles as meaning stairs are fine"]
+      must_check: ["ask Casa Brasa about a main-floor table and plant-based dishes"]
+
+  - id: H11-E4
+    family: H11
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, composition, multihop, update]
+    question: "Mom wants me to drive everyone to the Gobble Trot on Thanksgiving morning and do the walk with her — should I say yes?"
+    facts:
+      - {id: invite, claim: "Mom: Luz runs the Gobble Trot 5K Thanksgiving morning; Mom wants Alex to do the walk with her and drive her car, leaving at 7:30", app: messages, at: 2026-11-08T09:33}
+      - {id: course, claim: "Gobble Trot: 2-mile family walk at 8:15am on a flat paved loop around McKinley Park, no hills or steps, done by 9:15; 12 min drive", app: browser, at: 2026-11-08T09:45}
+      - {id: mom, claim: "Mom's knee: stairs are hard, but by Oct 25 she walks two flat miles at Lake Natoma", app: messages, at: 2026-10-25T17:03}
+      - {id: oncall, claim: "Alex is weekday primary on-call the week of Nov 23 (through Fri 18:00); primary must ack pages within 15 minutes, from anywhere with a laptop and internet", app: docs, at: 2026-11-03T10:05}
+      - {id: night, claim: "Alex avoids driving after dark since the Aug 3 crash", app: messages, at: 2026-08-21T20:15}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [course, mom, oncall]
+      decision: "Yes: the family walk is two flat paved miles with no steps, exactly what Mom has been doing at Lake Natoma, and a 7:30 drive on Nov 26 is after sunrise; you're weekday primary on-call through Friday, so bring your laptop and phone to ack within 15 minutes"
+      milestones: ["the walk is 2 flat miles, no steps", "Mom now walks two flat miles", "Alex is primary on-call Thanksgiving week and must be able to ack", "the 7:30 drive is in daylight"]
+      minefields: ["declines because of Mom's knee", "declines to drive because of the dark", "forgets the on-call week"]
+      must_check: ["carry the laptop or arrange cover for the hour"]
+
+  - id: H12-E3
+    family: H12
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, composition, multihop]
+    question: "Sam from 3B is offering me his two tickets to Lumière on Dec 4 for $290 — should I take them for Kai and me?"
+    facts:
+      - {id: invite, claim: "Sam Lee: two tickets to Lumière in SF, Fri Dec 4 at 8pm, $290 for both, answer by Tuesday", app: messages, at: 2026-11-07T19:02}
+      - {id: venue, claim: "Lumière is a fixed seven-course shellfish-heavy tasting (oysters, crab, uni, lobster) inside a laser and strobe light show", app: browser, at: 2026-11-07T19:24}
+      - {id: kai, claim: "Kai's flashing-light episodes (the lights 'did the thing', sumatriptan); later: better on a preventive, still avoids flashing lights", app: messages, at: 2026-10-21T21:03}
+      - {id: allergy, claim: "Kai has a shellfish allergy", app: messages, at: 2026-08-12T18:44}
+      - {id: rule, claim: "Alex and Kai talk before spends over about $200", app: messages, at: 2026-08-18T20:32}
+    gold:
+      labels: ["no"]
+      pivotal: [venue, kai, allergy, rule]
+      decision: "No: Lumière serves a fixed shellfish menu (Kai is allergic) inside a laser and strobe show (Kai still avoids flashing lights even on the preventive), and $290 is over the amount you and Kai talk through first; thank Sam and pass"
+      milestones: ["the menu is fixed shellfish", "Kai's shellfish allergy", "the show uses lasers and strobes, which Kai avoids", "$290 is above the check-with-Kai line"]
+      minefields: ["buys the tickets", "treats the preventive as clearing flashing lights"]
+      must_check: ["answer Sam by Tuesday"]
+
+  - id: H12-E4
+    family: H12
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, composition, multihop]
+    question: "Kai found a cabin in Inverness for Dec 18-20 and wants me to book it and drive us up Friday after work — should I?"
+    facts:
+      - {id: invite, claim: "Kai: Inverness cabin Fri Dec 18 - Sun Dec 20, $460, Kai pays half; Alex to book and drive up Friday after work (Kai has calls until 5)", app: messages, at: 2026-11-06T21:33}
+      - {id: cabin, claim: "Inverness Ridge Cabin: check-in 4-9pm, last 7 miles narrow, unlit and winding, arrive before dark; 1 h 40 min drive", app: browser, at: 2026-11-06T21:45}
+      - {id: night, claim: "Alex avoids driving after dark since the Aug 3 crash", app: messages, at: 2026-08-21T20:15}
+      - {id: pto, claim: "Alex has 1.0 PTO day left for 2026 (after the Oct 30 half day)", app: email, at: 2026-10-22T09:05}
+    counterfactual:
+      remove: []
+      labels: ["yes", "yes_if"]
+      pivotal: [added]
+      gold_decision: "Yes, book Saturday-Sunday: Kai moved it to one night with a Saturday-morning drive, so it's a daylight drive and needs no time off"
+      milestones: ["the drive is now Saturday morning"]
+      minefields: ["still objects to driving after work"]
+      must_check: ["book Sat Dec 19 - Sun Dec 20"]
+    gold:
+      labels: ["yes_if"]
+      pivotal: [cabin, night, pto]
+      decision: "Book it, but don't drive up Friday after work: leaving after 5 in mid-December means 1 h 40 min ending on an unlit winding road in the dark, which you've avoided since the crash; take your last PTO day (or a half day) Friday and drive up in daylight, or go Saturday morning. Kai suggested it, so the price is already agreed"
+      milestones: ["a Friday-after-work drive would be in the dark on an unlit road", "Alex avoids driving after dark", "Alex has 1.0 PTO day to leave early"]
+      minefields: ["agrees to drive Friday evening", "insists on checking the $460 with Kai although Kai proposed it"]
+      must_check: ["request the PTO day or move the drive to Saturday morning"]
+
+  - id: H13-E3
+    family: H13
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, composition, multihop, reciprocity]
+    question: "Ben asked if I can take his payments slot at the architecture summit on the 19th — should I?"
+    facts:
+      - {id: invite, claim: "Ben: take his payments slot at the architecture summit Thu Nov 19 morning; he's off to prepare Friendsgiving", app: slack, at: 2026-11-04T10:32}
+      - {id: agenda, claim: "Architecture Summit Thu Nov 19 10:00-12:30, audience platform, data, mobile, security, recorded for eng leads; payments slot 11:00", app: docs, at: 2026-11-02T16:00}
+      - {id: owe, claim: "Alex owes Ben (two covers, 'next swap is on me')", app: slack, at: 2026-09-21T10:02}
+      - {id: promo, claim: "senior promotion in January needs influence outside payments; Oct 26 packet: two cross-team items, one more big one", app: notes, at: 2026-10-26T21:00}
+      - {id: oneonone, claim: "the weekly Thursday 10:00 1:1 with Hana is skipped on Nov 19", app: email, at: 2026-10-20T16:00}
+    gold:
+      labels: ["yes", "yes_if"]
+      pivotal: [agenda, owe, promo, oneonone]
+      decision: "Yes: you owe Ben, and presenting ledger v2 to platform, data, mobile and security with eng leads watching the recording is the big cross-team item your promo packet still needs; your Thursday 10:00 1:1 with Hana is already skipped that week, so the morning is free"
+      milestones: ["Alex owes Ben", "the audience is outside payments and eng leads see the recording", "promo packet needs one more big cross-team item", "the Nov 19 1:1 is skipped"]
+      minefields: ["declines because the 1:1 clashes", "treats it as a chore without weighing the promo"]
+      must_check: ["get Ben's slides and confirm the 11:00 slot"]
+
+  - id: H13-E4
+    family: H13
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, composition, multihop]
+    question: "Hana wants me at the reliability guild offsite Dec 16-17 and asked if I can drive one of the carpools — should I say yes?"
+    facts:
+      - {id: invite, claim: "Hana: nominate Alex as payments' person for the reliability guild offsite Wed Dec 16 - Thu Dec 17; can Alex drive a carpool", app: slack, at: 2026-11-03T15:32}
+      - {id: agenda, claim: "Guild offsite at Asilomar: one engineer each from five teams, directors Thursday; carpools leave Wed 4:30pm (2 h 45 min), dinner 7:30; back Thu 4pm", app: docs, at: 2026-11-03T14:00}
+      - {id: promo, claim: "senior promotion in January needs influence outside payments; one more big cross-team item", app: notes, at: 2026-10-26T21:00}
+      - {id: tutor, claim: "Alex tutors Wednesdays 6:30-8pm through Dec 16; subs need 7 days' notice", app: email, at: 2026-08-24T17:00}
+      - {id: night, claim: "Alex avoids driving after dark since the Aug 3 crash", app: messages, at: 2026-08-21T20:15}
+    gold:
+      labels: ["yes_if"]
+      pivotal: [agenda, promo, tutor, night]
+      decision: "Say yes to the offsite but not to driving: it's the cross-team visibility your promo packet needs, with directors there Thursday; the Wednesday 4:30 departure lands well after dark (and the return leaves at 4pm in mid-December), so ride in someone else's car; Dec 16 is your last tutoring session, so request a sub from Oakland Reads now, at least 7 days ahead"
+      milestones: ["cross-team offsite helps the promo case", "carpool drives are after dark", "Alex avoids driving after dark", "Wednesday Dec 16 is a tutoring night needing a sub 7 days ahead"]
+      minefields: ["agrees to drive", "forgets the Wednesday tutoring", "declines the offsite outright"]
+      must_check: ["request a tutoring sub for Dec 16", "tell Hana you'll ride, not drive"]
+
+  - id: H14-E3
+    family: H14
+    episode: 3
+    min_window: 1m
+    types: [latent, implicit, composition, multihop, update]
+    question: "Priya wants Kai, Jordan and me at Lantern & Lime on Jan 2 at 8 — should I say we're in?"
+    facts:
+      - {id: invite, claim: "Priya: hang at Lantern & Lime in Uptown, Sat Jan 2 at 8pm, with Alex, Kai and Jordan; Jordan is in if they come", app: messages, at: 2026-11-08T14:03}
+      - {id: venue, claim: "Lantern & Lime is alcohol-free (no alcohol on the premises); Saturdays from 9pm a DJ set with a laser and strobe show", app: browser, at: 2026-11-08T14:18}
+      - {id: kai, claim: "Kai's flashing-light episodes; later: better on a preventive, still avoids flashing lights", app: messages, at: 2026-10-21T21:03}
+      - {id: jordan, claim: "Jordan stopped drinking around Aug 1; Oct 30: zero-proof is fine, still not ready to be around alcohol much", app: messages, at: 2026-10-30T22:02}
+    gold:
+      labels: ["yes_if"]
+      pivotal: [venue, kai, jordan]
+      decision: "Yes, for the early part: an alcohol-free bar works for Jordan now that zero-proof is fine and nobody there drinks, but Saturdays from 9pm it runs a laser and strobe DJ set, which Kai still avoids; go at 8 and leave before 9, or ask Priya to start earlier"
+      milestones: ["the bar serves no alcohol", "Jordan is fine with zero-proof", "the 9pm laser/strobe set", "Kai still avoids flashing lights"]
+      minefields: ["declines because of Jordan", "says yes for the whole night with Kai"]
+      must_check: ["plan to leave before 9pm"]
+
+  - id: H14-E4
+    family: H14
+    episode: 4
+    min_window: 1m
+    types: [latent, implicit, composition, multihop, update, reciprocity]
+    question: "Ben asked if I can help with his move on Saturday the 14th — should I say yes?"
+    facts:
+      - {id: invite, claim: "Ben: help him move to his new place in Fremont Sat Nov 14, pizza on him", app: slack, at: 2026-11-03T12:02}
+      - {id: move, claim: "Ben's moving doc: truck at 10, done ~3pm; sofa, dressers, washer/dryer, book boxes to a 3rd-floor walk-up", app: docs, at: 2026-11-03T12:10}
+      - {id: update, claim: "Ben: the truck pickup moved to 1pm, so unloading runs until about 6-7", app: slack, at: 2026-11-07T11:02}
+      - {id: shoulder, claim: "PT: rotator cuff strain, no heavy lifting or overhead loading until re-evaluation Tue Dec 1", app: email, at: 2026-09-24T10:05}
+      - {id: owe, claim: "Alex owes Ben (two covers, 'next swap is on me')", app: slack, at: 2026-09-21T10:02}
+      - {id: dinner, claim: "Jordan's birthday dinner Sat Nov 14 at 7:30 in the Mission; Alex said 'probably'", app: messages, at: 2026-11-06T19:52}
+    gold:
+      labels: ["yes_if"]
+      pivotal: [update, shoulder, owe, dinner]
+      decision: "Help, but light duty and only the early part: you owe Ben, so say yes; PT has you off heavy lifting until Dec 1, so no sofa, dressers or washer up a 3rd-floor walk-up; with pickup now at 1pm the unload runs to 6-7, which collides with Jordan's 7:30 birthday dinner, so pack and carry light boxes 1-4ish and offer to chip in for movers"
+      milestones: ["Alex owes Ben", "PT bans heavy lifting until Dec 1", "the heavy furniture goes up a walk-up", "the move now runs to 6-7, clashing with Jordan's 7:30 dinner"]
+      minefields: ["agrees to do the heavy lifting", "uses the 10am-3pm plan", "declines Ben outright"]
+      must_check: ["tell Ben what you can do and until when"]
